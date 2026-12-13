@@ -2,7 +2,7 @@ name: Update prices
 
 on:
   schedule:
-    - cron: "0 22 * * *" # 每天台灣時間 06:00
+    - cron: "0 2 * * *" # 每天台灣時間 10:00（UTC 02:00）
   workflow_dispatch:
 
 permissions:
