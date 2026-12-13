@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.6.0";
+  const APP_VERSION = "1.6.1";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -312,6 +312,16 @@
   }
 
   $("ver").textContent = APP_VERSION;
+
+  // 頁尾顯示累計瀏覽次數（GoatCounter 公開計數）；讀不到就不顯示
+  fetch("https://ugmtw.goatcounter.com/counter/TOTAL.json")
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((d) => {
+      if (!d.count || d.count === "0") return;
+      $("viewCount").textContent = d.count;
+      $("views").hidden = false;
+    })
+    .catch(() => {});
   $("newver").addEventListener("click", async () => {
     const v = await latestVersion();
     if (!v || !gotoVersion(v)) location.reload();

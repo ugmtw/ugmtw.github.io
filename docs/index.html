@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="JP PRICE">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="description" content="UNIQLO、GU 台灣與日本官網價格比較，含即時匯率與日本免稅價換算。">
-  <link rel="stylesheet" href="style.css?v=1.6.0">
+  <link rel="stylesheet" href="style.css?v=1.6.1">
 </head>
 <body>
   <script>
@@ -81,9 +81,13 @@
     <p>台日編號以日本官網商品資料配對，少數商品可能有款式差異。「日本限定」是指台灣官網找不到的日本商品，台灣實體門市可能仍有販售。</p>
     <p>價格標籤：「期間限定」是限時特價，到期後會恢復原價；「降價」是官網永久調降的價格（多為換季出清），通常不會再漲回去。</p>
     <p>本站為個人製作的比價工具，非 UNIQLO、GU 官方網站。</p>
-    <p class="ver">版本 v<span id="ver">1.6.0</span></p>
+    <p id="views" hidden>累計瀏覽 <span id="viewCount"></span> 次</p>
+    <p class="ver">版本 v<span id="ver">1.6.1</span></p>
   </footer>
 
-  <script src="app.js?v=1.6.0"></script>
+  <!-- 瀏覽統計（GoatCounter，不使用 cookie）。網址參數（?brand=、?v= 等）不分開計算 -->
+  <script>window.goatcounter = { path: function () { return location.pathname || "/"; } };</script>
+  <script data-goatcounter="https://ugmtw.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  <script src="app.js?v=1.6.1"></script>
 </body>
 </html>
