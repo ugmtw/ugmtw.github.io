@@ -27,7 +27,7 @@ body {
 .top .sub { margin: 6px 0 0; opacity: .88; font-size: 14px; letter-spacing: .03em; }
 .top .br-m { display: none; }
 .top .wrap { position: relative; }
-.share-btn { position: absolute; top: -10px; right: 16px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.share-btn { position: absolute; top: -10px; right: 16px; /* 與 .wrap 的左右 padding 對齊 */ display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .share-btn:hover { background: rgba(255,255,255,.15); }
 .share-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -106,7 +106,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
   .top h1 { font-size: 28px; }
   .top .sub { font-size: 12px; line-height: 1.6; }
   .top .br-m { display: inline; }
-  .share-btn { top: -4px; right: 0; padding: 4px 10px; font-size: 12px; }
+  .share-btn { top: -6px; right: 10px; padding: 4px 10px; font-size: 12px; }
   .sheet { align-items: flex-end; padding: 0; }
   .sheet-panel { max-width: none; border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .controls { position: static; padding-top: 10px; }
