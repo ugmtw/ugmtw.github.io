@@ -80,7 +80,7 @@
       <img loading="lazy" src="${esc(p.tw.img || p.jp.img)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='${esc(p.jp.img)}'">
       <div class="body">
         <p class="name">${esc(p.name)}</p>
-        <span class="code">${esc(p.gender)}・台 ${esc(p.code)}／日 ${esc(p.jp.id)}</span>
+        <span class="code"><span>${esc(p.gender)}</span>・<span>台 ${esc(p.code)}</span>／<span>日 ${esc(p.jp.id)}</span></span>
         ${badge}
         <div class="prices">
           <div class="side">

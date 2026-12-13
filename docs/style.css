@@ -35,6 +35,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .card .name { font-size: 14px; font-weight: 600; margin: 0; }
 .card .code { font-size: 12px; color: var(--muted); }
+.card .code > span { white-space: nowrap; }
 .prices { display: flex; flex-direction: column; gap: 6px; font-size: 14px; margin-top: auto; }
 .side { display: flex; flex-direction: column; gap: 1px; }
 .side .lbl { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -84,11 +85,12 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 
 /* 手機每排 3、4 個：精簡卡片內容 */
 @media (max-width: 600px) {
-  .grid[data-cols="3"] .code, .grid[data-cols="4"] .code,
   .grid[data-cols="3"] .yen, .grid[data-cols="4"] .yen,
   .grid[data-cols="3"] .badge .long, .grid[data-cols="4"] .badge .long { display: none; }
   .grid[data-cols="3"] .badge .short, .grid[data-cols="4"] .badge .short { display: inline; }
   .grid[data-cols="3"] .card .body { padding: 6px; gap: 3px; }
+  .grid[data-cols="3"] .card .code { font-size: 10px; line-height: 1.35; }
+  .grid[data-cols="4"] .card .code { font-size: 8.5px; line-height: 1.3; }
   .grid[data-cols="3"] .card .name { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .grid[data-cols="3"] .prices { font-size: 12px; gap: 4px; }
   .grid[data-cols="3"] .strike { display: block; margin-left: 0; font-size: 10px; }
