@@ -18,8 +18,11 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+JST = timezone(timedelta(hours=9))
+TST = timezone(timedelta(hours=8))
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_FILE = ROOT / "docs" / "data" / "products.json"
@@ -99,15 +102,15 @@ def tw_codes(p: dict) -> set[str]:
 
 # ---------- 日本 ----------
 
-def fetch_jp_list() -> list[dict]:
+def fetch_jp_list(extra: str = "") -> list[dict]:
     items, offset, limit = [], 0, 100
     while True:
-        url = f"{JP_API}?path=%2C%2C%2C&offset={offset}&limit={limit}&httpFailure=true"
+        url = f"{JP_API}?path=%2C%2C%2C&offset={offset}&limit={limit}&httpFailure=true{extra}"
         res = http(url)["result"]
         batch = res.get("items") or []
         items.extend(batch)
         total = res["pagination"]["total"]
-        log(f"JP offset {offset}: {len(items)}/{total}")
+        log(f"JP{extra} offset {offset}: {len(items)}/{total}")
         if not batch or len(items) >= total:
             break
         offset += limit
@@ -147,13 +150,69 @@ def fetch_jp_l1ids(items: list[dict]) -> dict[str, list[str]]:
     return cache
 
 
-def jp_price(it: dict) -> tuple[int, int]:
-    """回傳 (目前售價, 原價)，皆為含稅日圓。"""
+def jp_price(it: dict) -> int:
+    """目前售價（含稅日圓）。日本官網特價時 base 就是特價後價格，不提供原價。"""
     prices = it.get("prices") or {}
-    base = (prices.get("base") or {}).get("value")
-    promo = (prices.get("promo") or {}).get("value") if prices.get("promo") else None
-    now = promo if promo is not None else base
-    return int(now), int(base)
+    promo = prices.get("promo")
+    if promo and promo.get("value") is not None:
+        return int(promo["value"])
+    return int(prices["base"]["value"])
+
+
+def md(ts: float, tz: timezone) -> str:
+    """把截止時間（秒）轉成 M/D；結束時間常是隔天 00:00，所以先減 1 秒。"""
+    d = datetime.fromtimestamp(ts - 1, tz)
+    return f"{d.month}/{d.day}"
+
+
+def fetch_jp_sales() -> dict[str, dict]:
+    """回傳 {productId: {"type": ..., "until": "M/D" 或 None}}。"""
+    sales: dict[str, dict] = {}
+    for it in fetch_jp_list("&flagCodes=discount"):
+        sales[it["productId"]] = {"type": "降價", "until": None}
+
+    limited = fetch_jp_list("&flagCodes=limitedOffer")
+
+    def until(it):
+        url = (f"{JP_API}/{it['productId']}/price-groups/{it['priceGroup']}"
+               "/details?includeModelSize=false&httpFailure=true")
+        try:
+            flags = http(url)["result"]["representative"]["flags"]["priceFlags"]
+            for f in flags:
+                if f.get("code") != "limitedOffer":
+                    continue
+                # 以官網顯示文字為準，例如「12/17まで期間限定価格」
+                m = re.match(r"(\d{1,2}/\d{1,2})まで", f.get("name", ""))
+                if m:
+                    return m.group(1)
+                end = (f.get("effectiveTime") or {}).get("end")
+                if end:
+                    return md(end, JST)
+        except Exception as e:  # noqa: BLE001
+            log(f"  sale detail failed {it['productId']}: {e}")
+        return None
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for it, u in zip(limited, ex.map(until, limited)):
+            sales[it["productId"]] = {"type": "期間限定", "until": u}
+    log(f"JP sales: {len(sales)}")
+    return sales
+
+
+TW_SALE_LABEL = {"time_doptimal": "期間限定", "concessional_rate": "降價"}
+
+
+def tw_sale(p: dict) -> dict | None:
+    if not (p.get("originPrice") and p.get("minPrice") and p["originPrice"] > p["minPrice"]):
+        return None
+    end = p.get("timeLimitedEnd")
+    # 降價商品常帶著已過期的 timeLimitedEnd，只顯示還沒到期的截止日
+    if not end or end / 1000 < time.time():
+        end = None
+    return {
+        "type": TW_SALE_LABEL.get(p.get("label"), "特價"),
+        "until": md(end / 1000, TST) if end else None,
+    }
 
 
 def jp_image(it: dict) -> str:
@@ -179,6 +238,7 @@ def main():
     tw = fetch_tw()
     jp = fetch_jp_list()
     l1ids = fetch_jp_l1ids(jp)
+    jp_sales = fetch_jp_sales()
     rate = fetch_rate()
     log(f"JPY→TWD rate: {rate}")
 
@@ -203,7 +263,6 @@ def main():
             continue
         seen.add(key)
 
-        jp_now, jp_base = jp_price(match)
         products.append({
             "code": p.get("code"),
             "name": p.get("name") or p.get("shortName"),
@@ -213,14 +272,15 @@ def main():
                 "price": int(p.get("minPrice") or 0),
                 "maxPrice": int(p.get("maxPrice") or 0),
                 "origin": int(p.get("originPrice") or 0),
+                "sale": tw_sale(p),
                 "url": TW_PRODUCT_URL.format(p.get("productCode")),
                 "img": TW_IMG_BASE + p["mainPic"] if p.get("mainPic") else "",
             },
             "jp": {
                 "id": match["productId"],
                 "name": match.get("name", ""),
-                "price": jp_now,
-                "origin": jp_base,
+                "price": jp_price(match),
+                "sale": jp_sales.get(match["productId"]),
                 "url": JP_PRODUCT_URL.format(match["productId"], match.get("priceGroup", "00")),
                 "img": jp_image(match),
             },
@@ -229,7 +289,11 @@ def main():
     out = {
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "rate": {"JPY_TWD": rate, "source": "open.er-api.com"},
-        "stats": {"tw": len(tw), "jp": len(jp), "matched": len(products)},
+        "stats": {
+            "tw": len(tw), "jp": len(jp), "matched": len(products),
+            "twSale": sum(1 for x in products if x["tw"]["sale"]),
+            "jpSale": sum(1 for x in products if x["jp"]["sale"]),
+        },
         "products": products,
     }
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)

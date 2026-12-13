@@ -41,6 +41,8 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .prices a:hover { text-decoration: underline; }
 .prices .win { font-weight: 700; }
 .strike { text-decoration: line-through; color: var(--muted); font-size: 12px; margin-left: 4px; }
+.prices > a + .sale { grid-column: 2; }
+.sale { justify-self: start; font-size: 11px; font-weight: 700; color: #fff; background: var(--red); padding: 0 6px; border-radius: 3px; line-height: 18px; }
 .yen { color: var(--muted); font-size: 12px; }
 .badge { align-self: flex-start; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .badge.jp { color: var(--good); background: var(--good-bg); }

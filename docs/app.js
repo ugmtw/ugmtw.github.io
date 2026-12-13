@@ -24,10 +24,15 @@
     const q = $("q").value.trim().toLowerCase();
     const g = $("gender").value;
     const onlyJp = $("onlyJp").checked;
+    const sale = $("sale").value;
     let list = state.all.filter((p) => {
       if (g && p.gender !== g) return false;
       if (q && !(`${p.name} ${p.jp.name} ${p.code} ${p.jp.id}`.toLowerCase().includes(q))) return false;
       if (onlyJp && saving(p).abs <= 0) return false;
+      if (sale === "any" && !p.tw.sale && !p.jp.sale) return false;
+      if (sale === "tw" && !p.tw.sale) return false;
+      if (sale === "jp" && !p.jp.sale) return false;
+      if (sale === "none" && (p.tw.sale || p.jp.sale)) return false;
       return true;
     });
     const key = $("sort").value;
@@ -41,6 +46,11 @@
     return list.sort(cmp);
   }
 
+  function saleTag(s) {
+    if (!s) return "";
+    return `<span class="sale">${esc(s.type)}${s.until ? " 至 " + esc(s.until) : ""}</span>`;
+  }
+
   function card(p) {
     const s = saving(p);
     const jp = jpTwd(p);
@@ -51,7 +61,6 @@
     else badge = `<span class="badge tw">台灣便宜 ${pct}%（省 ${fmtTwd(-s.abs)}）</span>`;
 
     const twStrike = p.tw.origin > p.tw.price ? `<span class="strike">${fmtTwd(p.tw.origin)}</span>` : "";
-    const jpStrike = p.jp.origin > p.jp.price ? `<span class="strike">${fmtJpy(p.jp.origin)}</span>` : "";
     const jpYen = $("taxfree").checked ? `${fmtJpy(p.jp.price / TAX)} 免稅` : fmtJpy(p.jp.price);
 
     return `<article class="card">
@@ -62,9 +71,9 @@
         ${badge}
         <div class="prices">
           <span class="lbl">台灣</span>
-          <a href="${esc(p.tw.url)}" target="_blank" rel="noopener" class="${s.abs < 0 ? "win" : ""}">${fmtTwd(p.tw.price)}${twStrike}</a>
+          <a href="${esc(p.tw.url)}" target="_blank" rel="noopener" class="${s.abs < 0 ? "win" : ""}">${fmtTwd(p.tw.price)}${twStrike}</a>${saleTag(p.tw.sale)}
           <span class="lbl">日本</span>
-          <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="${s.abs > 0 ? "win" : ""}">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span>${jpStrike}</a>
+          <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="${s.abs > 0 ? "win" : ""}">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span></a>${saleTag(p.jp.sale)}
         </div>
       </div>
     </article>`;
@@ -113,7 +122,7 @@
 
   let t;
   $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(reset, 150); });
-  ["gender", "sort", "taxfree", "onlyJp"].forEach((id) => $(id).addEventListener("change", reset));
+  ["gender", "sort", "sale", "taxfree", "onlyJp"].forEach((id) => $(id).addEventListener("change", reset));
   $("more").addEventListener("click", () => { state.shown += PAGE; render(); });
 
   init().catch((e) => { $("meta").textContent = "資料載入失敗：" + e.message; });

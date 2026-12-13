@@ -28,6 +28,13 @@
         <option value="twAsc">台灣價格（低→高）</option>
         <option value="twDesc">台灣價格（高→低）</option>
       </select>
+      <select id="sale" aria-label="特價">
+        <option value="">特價：不限</option>
+        <option value="any">任一邊特價中</option>
+        <option value="tw">台灣特價中</option>
+        <option value="jp">日本特價中</option>
+        <option value="none">兩邊都是原價</option>
+      </select>
       <label class="chk"><input id="taxfree" type="checkbox" checked> 日本免稅價（扣 10% 消費稅）</label>
       <label class="chk"><input id="onlyJp" type="checkbox"> 只看日本比較便宜</label>
     </div>
@@ -41,7 +48,7 @@
 
   <footer class="wrap foot">
     <p>價格來源：UNIQLO 台灣官網、UNIQLO 日本官網，每日自動更新；實際售價以官網與門市為準。</p>
-    <p>日本免稅：外國觀光客於同一店舖單日購物滿 ¥5,000（未稅）可免 10% 消費稅，需出示護照。台日編號以日本官網商品資料配對，少數商品可能有款式差異。</p>
+    <p>日本免稅：外國觀光客於同一店舖單日購物滿 ¥5,000（未稅）可免 10% 消費稅，需出示護照。日本官網特價時只標示特價、不公布原價，因此日本特價不顯示劃線原價。台日編號以日本官網商品資料配對，少數商品可能有款式差異。</p>
     <p>本站與 UNIQLO / 迅銷集團無關。</p>
   </footer>
 
