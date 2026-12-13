@@ -34,6 +34,29 @@ python -m http.server 8000 -d docs
 
 然後打開 http://localhost:8000 。
 
+## 發佈新版本
+
+網站有改動時（不含每天自動更新的價格資料），照這個流程：
+
+1. 在本機改好並測試：`python -m http.server 8000 -d docs`，打開 http://localhost:8000 確認沒問題。
+2. 更新版本號：
+
+   ```powershell
+   python scripts/bump_version.py patch
+   ```
+
+   小修正用 `patch`（1.3.0 → 1.3.1），新功能用 `minor`（1.3.0 → 1.4.0）。
+3. commit 並 push，GitHub Pages 約 1 分鐘後更新。
+
+### 為什麼要更新版本號
+
+GitHub Pages 會讓瀏覽器快取網頁 10 分鐘，發佈後直接重新整理可能還是舊版。版本號一更新：
+
+- `index.html` 引用的 `style.css?v=…`、`app.js?v=…` 網址會改變，瀏覽器一定會重新下載。
+- 開著舊版網頁的人，網頁會用不快取的方式讀 `docs/version.json`，發現版本不同就自動換到新版；如果正在看，則顯示「有新版本，點這裡更新」。
+
+頁尾會顯示目前版本號，可用來確認看到的是不是新版。
+
 ## 部署到 GitHub
 
 1. 建立 repo 並 push。

@@ -51,6 +51,9 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .badge.eq { color: var(--muted); background: #eee; }
 
 .more { display: block; margin: 0 auto 32px; padding: 10px 28px; border: 1px solid var(--ink); background: #fff; border-radius: 999px; font-size: 14px; cursor: pointer; }
+.newver { margin-top: 8px; padding: 8px 14px; border: none; border-radius: 6px; background: var(--ink); color: #fff; font-size: 14px; cursor: pointer; }
+.newver[hidden] { display: none; }
+.ver { margin-top: 8px; }
 .more[hidden] { display: none; }
 .foot { color: var(--muted); font-size: 12px; padding-bottom: 32px; }
 .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; }

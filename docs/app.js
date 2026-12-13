@@ -1,4 +1,6 @@
 (() => {
+  // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
+  const APP_VERSION = "1.3.0";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -164,6 +166,45 @@
     $("favCount").textContent = favs.size;
   });
   $("more").addEventListener("click", () => { state.shown += PAGE; render(); });
+
+  // ---------- 新版偵測 ----------
+  // GitHub Pages 會讓瀏覽器快取網頁 10 分鐘，發佈新版後重新整理可能還是舊版。
+  // 這裡用不快取的方式讀 version.json，版本不同就換到帶 ?v=新版本 的網址，
+  // 新網址不在快取裡，瀏覽器一定會重新下載網頁與 app.js / style.css。
+  async function latestVersion() {
+    try {
+      const r = await fetch(`version.json?t=${Date.now()}`, { cache: "no-store" });
+      return (await r.json()).version;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function gotoVersion(v) {
+    const u = new URL(location.href);
+    if (u.searchParams.get("v") === v) return false; // 已經試過，避免 CDN 還沒更新時無限重整
+    u.searchParams.set("v", v);
+    location.replace(u.toString());
+    return true;
+  }
+
+  async function checkVersion(auto) {
+    const v = await latestVersion();
+    if (!v || v === APP_VERSION) return;
+    if (auto) gotoVersion(v);
+    else $("newver").hidden = false; // 使用者正在看的時候不要突然重整，改成顯示提示
+  }
+
+  $("ver").textContent = APP_VERSION;
+  $("newver").addEventListener("click", async () => {
+    const v = await latestVersion();
+    if (!v || !gotoVersion(v)) location.reload();
+  });
+  // 手機切回這個分頁時也檢查一次
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkVersion(false);
+  });
+  checkVersion(true);
 
   init().catch((e) => { $("meta").textContent = "資料載入失敗：" + e.message; });
 })();
