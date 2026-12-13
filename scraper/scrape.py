@@ -265,6 +265,13 @@ def fetch_jp_sales(b: Brand) -> dict[str, dict]:
     return sales
 
 
+# 日本官網的性別分類，換成和台灣官網一致的中文
+JP_GENDER = {
+    "WOMEN": "女裝", "MEN": "男裝", "KIDS": "童裝", "BABY": "新生兒/嬰幼兒",
+    "男女兼用": "男女適用", "ユニセックス": "男女適用",
+}
+
+
 def jp_image(it: dict) -> str:
     main = (it.get("images") or {}).get("main") or {}
     rep = it.get("representativeColorDisplayCode")
@@ -334,6 +341,26 @@ def scrape_brand(b: Brand, rate: float) -> None:
             },
         })
 
+    # 台灣官網找不到的日本商品（可能是日本限定、台灣只在門市賣，或台灣暫時下架）
+    matched_jp = {x["jp"]["id"] for x in products}
+    jp_only = []
+    for it in jp:
+        if it["productId"] in matched_jp:
+            continue
+        jp_only.append({
+            "code": it["l1Id"],
+            "name": it.get("name", ""),
+            "gender": JP_GENDER.get(it.get("genderName"), it.get("genderName") or ""),
+            "jp": {
+                "id": it["productId"],
+                "name": it.get("name", ""),
+                "price": jp_price(it),
+                "sale": jp_sales.get(it["productId"]),
+                "url": b.jp_product_url.format(it["productId"], it.get("priceGroup", "00")),
+                "img": jp_image(it),
+            },
+        })
+
     out = {
         "brand": b.key,
         "brandName": b.name,
@@ -343,12 +370,14 @@ def scrape_brand(b: Brand, rate: float) -> None:
             "tw": len(tw), "jp": len(jp), "matched": len(products),
             "twSale": sum(1 for x in products if x["tw"]["sale"]),
             "jpSale": sum(1 for x in products if x["jp"]["sale"]),
+            "jpOnly": len(jp_only),
         },
         "products": products,
+        "jpOnly": jp_only,
     }
     b.out_file.parent.mkdir(parents=True, exist_ok=True)
     b.out_file.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    log(f"[{b.key}] Done: TW {len(tw)}, JP {len(jp)}, matched {len(products)} → {b.out_file}")
+    log(f"[{b.key}] Done: TW {len(tw)}, JP {len(jp)}, matched {len(products)}, JP only {len(jp_only)} → {b.out_file}")
 
 
 # ---------- 主程式 ----------

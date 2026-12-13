@@ -59,6 +59,9 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .badge.jp { color: var(--good); background: var(--good-bg); }
 .badge.tw { color: var(--bad); background: var(--bad-bg); }
 .badge.eq { color: var(--muted); background: #eee; }
+.badge.na { color: #7a4b00; background: #fff1d6; }
+.side .none { color: var(--muted); }
+.chk.off { opacity: .4; cursor: default; }
 
 .more { display: block; margin: 0 auto 32px; padding: 10px 28px; border: 1px solid var(--ink); background: #fff; border-radius: 999px; font-size: 14px; cursor: pointer; }
 .newver { margin-top: 8px; padding: 8px 14px; border: none; border-radius: 6px; background: var(--ink); color: #fff; font-size: 14px; cursor: pointer; }

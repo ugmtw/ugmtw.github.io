@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.4.4";
+  const APP_VERSION = "1.5.0";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -10,7 +10,7 @@
     gu: { name: "GU", hint: "例如 牛仔褲、364634", color: "#0b2c6b" },
   };
   const BRAND_KEY = "uq-brand";
-  const state = { brand: "uniqlo", all: [], rate: 0, rateSrc: "", liveRate: null, updatedAt: "", shown: PAGE };
+  const state = { brand: "uniqlo", data: null, all: [], rate: 0, rateSrc: "", liveRate: null, updatedAt: "", shown: PAGE };
   const cache = {}; // 已載入的品牌資料
 
   // 收藏存在瀏覽器 localStorage，以「台灣編號|日本編號」當 key。
@@ -18,7 +18,9 @@
   const FAV_KEY = "uq-favs";
   const favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
   const favPrefix = () => (state.brand === "uniqlo" ? "" : `${state.brand}:`);
-  const favId = (p) => `${favPrefix()}${p.code}|${p.jp.id}`;
+  // 台灣官網沒有的商品用「jp|日本編號」
+  const favId = (p) => `${favPrefix()}${p.tw ? p.code : "jp"}|${p.jp.id}`;
+  const jpOnlyView = () => $("view").value === "jponly";
   const isBrandFav = (id) => (state.brand === "uniqlo" ? !id.includes(":") : id.startsWith(favPrefix()));
   const favCount = () => [...favs].filter(isBrandFav).length;
   const HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>`;
@@ -49,14 +51,21 @@
       if (onlyFav && !favs.has(favId(p))) return false;
       if (g && p.gender !== g) return false;
       if (q && !(`${p.name} ${p.jp.name} ${p.code} ${p.jp.id}`.toLowerCase().includes(q))) return false;
-      if (onlyJp && saving(p).abs <= 0) return false;
-      if (sale === "any" && !p.tw.sale && !p.jp.sale) return false;
-      if (sale === "tw" && !p.tw.sale) return false;
+      const twSale = p.tw && p.tw.sale;
+      if (onlyJp && p.tw && saving(p).abs <= 0) return false;
+      if (sale === "any" && !twSale && !p.jp.sale) return false;
+      if (sale === "tw" && !twSale) return false;
       if (sale === "jp" && !p.jp.sale) return false;
-      if (sale === "none" && (p.tw.sale || p.jp.sale)) return false;
+      if (sale === "none" && (twSale || p.jp.sale)) return false;
       return true;
     });
     const key = $("sort").value;
+    if (jpOnlyView()) {
+      // 沒有台灣價格可比：只能照日本價格排，其他排序維持日本官網的推薦順序
+      if (key === "twAsc") list.sort((a, b) => a.jp.price - b.jp.price);
+      if (key === "twDesc") list.sort((a, b) => b.jp.price - a.jp.price);
+      return list;
+    }
     const cmp = {
       jpcheap: (a, b) => saving(b).pct - saving(a).pct,
       twcheap: (a, b) => saving(a).pct - saving(b).pct,
@@ -72,7 +81,34 @@
     return `<span class="sale">${esc(s.type)}${s.until ? " 至 " + esc(s.until) : ""}</span>`;
   }
 
+  // 台灣官網沒有的日本商品
+  function jpOnlyCard(p) {
+    const jp = jpTwd(p);
+    const jpYen = $("taxfree").checked ? `${fmtJpy(p.jp.price / TAX)} 免稅` : fmtJpy(p.jp.price);
+    const fav = favs.has(favId(p));
+    return `<article class="card">
+      <button class="fav${fav ? " on" : ""}" data-fav="${esc(favId(p))}" aria-pressed="${fav}" aria-label="${fav ? "取消收藏" : "加入收藏"}">${HEART}</button>
+      <img loading="lazy" src="${esc(p.jp.img)}" alt="${esc(p.name)}">
+      <div class="body">
+        <p class="name">${esc(p.name)}</p>
+        <span class="code"><span>${esc(p.gender)}</span>・<span>日 ${esc(p.jp.id)}</span></span>
+        <span class="badge na"><span class="long">台灣官網沒有</span><span class="short">台灣沒有</span></span>
+        <div class="prices">
+          <div class="side">
+            <div class="lbl">台灣</div>
+            <span class="none">官網未販售</span><span class="strike"></span>
+          </div>
+          <div class="side">
+            <div class="lbl">日本${saleTag(p.jp.sale)}</div>
+            <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="win">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span></a>
+          </div>
+        </div>
+      </div>
+    </article>`;
+  }
+
   function card(p) {
+    if (!p.tw) return jpOnlyCard(p);
     const s = saving(p);
     const jp = jpTwd(p);
     const pct = Math.round(Math.abs(s.pct) * 100);
@@ -115,10 +151,12 @@
     $("grid").innerHTML = page.length ? page.map(card).join("") : `<div class="empty">${$("onlyFav").checked ? "還沒有收藏商品，點商品圖片右上角的 ♡ 就能收藏" : "找不到符合的商品"}</div>`;
     $("favCount").textContent = favCount();
     $("more").hidden = list.length <= state.shown;
-    const cheaperJp = list.filter((p) => saving(p).abs > 0).length;
     const upd = state.updatedAt ? new Date(state.updatedAt).toLocaleString("zh-TW", { hour12: false }) : "-";
+    const head = jpOnlyView()
+      ? `共 ${list.length} 件（台灣官網找不到，可能是日本限定、台灣只在門市賣或暫時下架）`
+      : `共 ${list.length} 件（日本較便宜 ${list.filter((p) => saving(p).abs > 0).length} 件）`;
     $("meta").textContent =
-      `共 ${list.length} 件（日本較便宜 ${cheaperJp} 件）・匯率 1 JPY = ${state.rate.toFixed(4)} TWD（${state.rateSrc}）・價格更新：${upd}`;
+      `${head}・匯率 1 JPY = ${state.rate.toFixed(4)} TWD（${state.rateSrc}）・價格更新：${upd}`;
   }
 
   function reset() { state.shown = PAGE; render(); }
@@ -160,10 +198,26 @@
     $("meta").textContent = "載入中…";
     const data = await loadBrand(brand);
     if (state.brand !== brand) return; // 載入途中又切換了品牌
-    state.all = data.products;
+    state.data = data;
     state.updatedAt = data.updatedAt;
     if (state.liveRate) { state.rate = state.liveRate; state.rateSrc = "即時"; }
     else { state.rate = data.rate.JPY_TWD; state.rateSrc = "價格更新時"; }
+
+    applyView();
+  }
+
+  // 「台日比價」或「台灣官網沒有」：換資料來源、排序選項與性別選單
+  function applyView() {
+    if (!state.data) return;
+    const jpOnly = jpOnlyView();
+    state.all = jpOnly ? state.data.jpOnly || [] : state.data.products;
+    const sortKeep = $("sort").value;
+    $("sort").innerHTML = (jpOnly ? SORT_JP_ONLY : SORT_COMPARE).map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    $("sort").value = [...$("sort").options].some((o) => o.value === sortKeep) ? sortKeep : $("sort").options[0].value;
+    $("onlyJp").disabled = jpOnly;
+    $("onlyJp").closest(".chk").classList.toggle("off", jpOnly);
+    $("sale").querySelector('[value="tw"]').hidden = jpOnly;
+    if (jpOnly && $("sale").value === "tw") $("sale").value = "";
 
     // 各品牌的性別分類不同，切換時重建選單（原本選的若還存在就保留）
     const keep = $("gender").value;
@@ -173,8 +227,15 @@
     reset();
   }
 
+  const SORT_COMPARE = [
+    ["jpcheap", "日本省最多（%）"], ["twcheap", "台灣省最多（%）"], ["saveAbs", "價差金額（大→小）"],
+    ["twAsc", "台灣價格（低→高）"], ["twDesc", "台灣價格（高→低）"],
+  ];
+  const SORT_JP_ONLY = [["rec", "日本官網推薦順序"], ["twAsc", "日本價格（低→高）"], ["twDesc", "日本價格（高→低）"]];
+
   async function init() {
     const params = new URLSearchParams(location.search);
+    if (params.get("view") === "jponly") $("view").value = "jponly";
     const q = params.get("q");
     if (q) $("q").value = q;
     await switchBrand(params.get("brand") || localStorage.getItem(BRAND_KEY) || "uniqlo");
@@ -192,6 +253,12 @@
   let t;
   $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(reset, 150); });
   ["gender", "sort", "sale", "taxfree", "onlyJp", "onlyFav"].forEach((id) => $(id).addEventListener("change", reset));
+  $("view").addEventListener("change", () => {
+    const u = new URL(location.href);
+    if (jpOnlyView()) u.searchParams.set("view", "jponly"); else u.searchParams.delete("view");
+    history.replaceState(null, "", u.toString());
+    applyView();
+  });
   // 手機每排顯示幾個（記在瀏覽器）
   const COLS_KEY = "uq-cols";
   $("cols").value = localStorage.getItem(COLS_KEY) || "3";

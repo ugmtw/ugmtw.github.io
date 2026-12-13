@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e60012">
   <title>去日本再買｜UNIQLO・GU 台日比價</title>
   <meta name="description" content="UNIQLO、GU 台灣與日本官網價格比較，含即時匯率與日本免稅價換算。">
-  <link rel="stylesheet" href="style.css?v=1.4.4">
+  <link rel="stylesheet" href="style.css?v=1.5.0">
 </head>
 <body>
   <script>
@@ -31,6 +31,10 @@
   <section class="controls wrap">
     <input id="q" type="search" placeholder="搜尋商品名稱或編號" autocomplete="off">
     <div class="row">
+      <select id="view" aria-label="顯示範圍">
+        <option value="">台日都有（比價）</option>
+        <option value="jponly">台灣官網沒有</option>
+      </select>
       <select id="gender" aria-label="性別">
         <option value="">全部</option>
       </select>
@@ -72,9 +76,9 @@
     <p>台日編號以日本官網商品資料配對，少數商品可能有款式差異。</p>
     <p>價格標籤：「期間限定」是限時特價，到期後會恢復原價；「降價」是官網永久調降的價格（多為換季出清），通常不會再漲回去。</p>
     <p>本站為個人製作的比價工具，非 UNIQLO、GU 官方網站。</p>
-    <p class="ver">版本 v<span id="ver">1.4.4</span></p>
+    <p class="ver">版本 v<span id="ver">1.5.0</span></p>
   </footer>
 
-  <script src="app.js?v=1.4.4"></script>
+  <script src="app.js?v=1.5.0"></script>
 </body>
 </html>
