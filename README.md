@@ -1,0 +1,48 @@
+# UNIQLO 台日比價
+
+比較 UNIQLO 台灣官網與日本官網同一商品的價格，日本價格以即時匯率換算台幣，可切換是否扣除 10% 消費稅（觀光客免稅價）。
+
+純靜態網站，放在 GitHub Pages；價格由 GitHub Actions 每天自動爬取並 commit 回 repo。
+
+## 架構
+
+```
+scraper/scrape.py          爬蟲（只用 Python 標準函式庫）
+scraper/cache/             日本商品編號對照快取（減少每次請求量）
+docs/                      GitHub Pages 網站根目錄
+docs/data/products.json    爬蟲輸出，網站讀這個檔
+.github/workflows/update.yml  每日排程
+```
+
+### 資料來源與配對方式
+
+| 來源 | 端點 |
+|---|---|
+| 台灣商品 | `POST https://d.uniqlo.com/tw/p/search/products/by-description` |
+| 日本商品列表 | `GET https://www.uniqlo.com/jp/api/commerce/v5/ja/products` |
+| 日本商品詳情（取 `l1Ids`） | `GET .../products/{id}/price-groups/{group}/details` |
+| 匯率 | `https://open.er-api.com/v6/latest/JPY`（網頁載入時也會抓即時匯率） |
+
+台日同一商品的 6 碼編號常常不同（例如台灣 `489682` = 日本 `469742`）。日本商品詳情的 `l1Ids` 列出該商品在各地區用的編號，爬蟲用它來和台灣商品的編號配對。
+
+## 本機執行
+
+```powershell
+python scraper/scrape.py
+python -m http.server 8000 -d docs
+```
+
+然後打開 http://localhost:8000 。
+
+## 部署到 GitHub
+
+1. 建立 repo 並 push。
+2. Settings → Pages → Source 選 **Deploy from a branch**，Branch 選 `main`、資料夾選 `/docs`。
+3. Settings → Actions → General → Workflow permissions 選 **Read and write permissions**。
+4. Actions 分頁手動執行一次 **Update prices** 確認爬蟲能跑。
+
+> 注意：GitHub Actions 的機器在美國，若 UNIQLO 官網封鎖資料中心 IP，排程會失敗。這時可改成在自己電腦執行爬蟲後 push，或使用 self-hosted runner。
+
+## 免責聲明
+
+本站與 UNIQLO / 迅銷集團無關。價格僅供參考，以官網與門市實際標價為準。請合理控制爬取頻率。
