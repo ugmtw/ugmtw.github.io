@@ -26,6 +26,28 @@ body {
 .top h1 .zh { display: inline-block; margin-left: .45em; padding-left: .45em; border-left: 2px solid rgba(255,255,255,.55); font-family: inherit; font-size: .62em; font-weight: 700; letter-spacing: .12em; vertical-align: .12em; }
 .top .sub { margin: 6px 0 0; opacity: .88; font-size: 14px; letter-spacing: .03em; }
 .top .br-m { display: none; }
+.top .wrap { position: relative; }
+.share-btn { position: absolute; top: -10px; right: 16px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.share-btn:hover { background: rgba(255,255,255,.15); }
+.share-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 分享選單：手機從下方滑出，電腦置中 */
+.sheet { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.sheet[hidden] { display: none; }
+.sheet-panel { width: 100%; max-width: 380px; background: #fff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.sheet-title { margin: 0 0 4px; font-weight: 700; font-size: 16px; text-align: center; }
+.sheet-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+.sheet-item:hover { background: #f4f4f4; }
+.sheet-item small { font-size: 12px; font-weight: 400; color: var(--muted); word-break: break-all; }
+.sheet-item[hidden] { display: none; }
+.sheet-guide { background: var(--bg); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.sheet-guide[hidden] { display: none; }
+.sheet-guide p { margin: 0 0 4px; }
+.sheet-guide ol { margin: 0; padding-left: 20px; }
+.sheet-guide .ico { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: #007aff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sheet-close { margin-top: 4px; padding: 10px; border: none; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; }
+.toast[hidden] { display: none; }
 
 .brands { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
 .brands button { padding: 6px 18px; border: 1px solid rgba(255,255,255,.7); border-radius: 999px; background: transparent; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -84,6 +106,9 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
   .top h1 { font-size: 28px; }
   .top .sub { font-size: 12px; line-height: 1.6; }
   .top .br-m { display: inline; }
+  .share-btn { top: -4px; right: 0; padding: 4px 10px; font-size: 12px; }
+  .sheet { align-items: flex-end; padding: 0; }
+  .sheet-panel { max-width: none; border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .controls { position: static; padding-top: 10px; }
   #q { padding: 10px 12px; }
   .row { gap: 6px 10px; }

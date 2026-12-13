@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.6.1";
+  const APP_VERSION = "1.6.2";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -282,6 +282,73 @@
     $("favCount").textContent = favCount();
   });
   $("more").addEventListener("click", () => { state.shown += PAGE; render(); });
+
+  // ---------- 分享與加到主畫面 ----------
+  const SHARE_TEXT = "JP PRICE｜日本價：UNIQLO、GU 台灣 vs 日本官網價格，換算台幣比一比";
+  // 分享出去的網址只帶品牌，不帶版本、搜尋等參數
+  const shareUrl = () => `${location.origin}${location.pathname}?brand=${state.brand}`;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let installEvent = null; // Android / 電腦 Chrome 的安裝提示
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
+  window.addEventListener("appinstalled", () => { installEvent = null; toast("已加到主畫面"); });
+
+  let toastTimer;
+  function toast(msg) {
+    $("toast").textContent = msg;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 2200);
+  }
+
+  function openSheet() {
+    $("copyUrl").textContent = shareUrl();
+    $("doShare").hidden = !navigator.share;
+    $("doInstall").hidden = isStandalone(); // 已經從主畫面打開就不用再加
+    $("iosGuide").hidden = true;
+    $("otherGuide").hidden = true;
+    $("sheet").hidden = false;
+  }
+  const closeSheet = () => { $("sheet").hidden = true; };
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl());
+    } catch (_) {
+      const t = document.createElement("textarea");
+      t.value = shareUrl(); document.body.appendChild(t); t.select();
+      document.execCommand("copy"); t.remove();
+    }
+    closeSheet();
+    toast("已複製連結");
+  }
+
+  $("shareBtn").addEventListener("click", openSheet);
+  $("sheetClose").addEventListener("click", closeSheet);
+  $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+  $("doCopy").addEventListener("click", copyLink);
+  $("doShare").addEventListener("click", async () => {
+    try {
+      await navigator.share({ title: "JP PRICE｜日本價", text: SHARE_TEXT, url: shareUrl() });
+      closeSheet();
+    } catch (err) {
+      if (err && err.name === "AbortError") return; // 使用者自己取消
+      copyLink();
+    }
+  });
+  $("doInstall").addEventListener("click", async () => {
+    if (installEvent) {
+      installEvent.prompt();
+      const { outcome } = await installEvent.userChoice;
+      installEvent = null;
+      if (outcome === "accepted") closeSheet();
+      return;
+    }
+    // iPhone 不開放網站直接安裝，只能教使用者手動加
+    $("iosGuide").hidden = !isIOS;
+    $("otherGuide").hidden = isIOS;
+  });
 
   // ---------- 新版偵測 ----------
   // GitHub Pages 會讓瀏覽器快取網頁 10 分鐘，發佈新版後重新整理可能還是舊版。
