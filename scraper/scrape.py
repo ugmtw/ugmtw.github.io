@@ -1,12 +1,17 @@
-"""UNIQLO 台灣 / 日本 價格爬蟲。
+"""UNIQLO / GU 台灣 / 日本 價格爬蟲。
 
-只用 Python 標準函式庫，輸出 docs/data/products.json 給靜態網站使用。
+只用 Python 標準函式庫，每個品牌輸出 docs/data/<品牌>.json 給靜態網站使用。
+UNIQLO 與 GU 同屬迅銷集團，台灣、日本官網的系統結構相同，只有網址不同。
 
-流程：
-1. 抓台灣官網全商品（d.uniqlo.com 搜尋 API）
+流程（每個品牌）：
+1. 抓台灣官網全商品（d.<網域>/tw 搜尋 API）
 2. 抓日本官網全商品列表（commerce v5 API）
 3. 抓日本每件商品詳情的 l1Ids（同一商品在各地區使用的編號），結果快取在 scraper/cache/
-4. 用商品編號配對台日商品，抓 JPY→TWD 匯率，輸出 JSON
+4. 用商品編號配對台日商品，加上特價資訊與 JPY→TWD 匯率，輸出 JSON
+
+用法：
+    python scraper/scrape.py            全部品牌
+    python scraper/scrape.py gu         只跑 GU
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,37 +31,76 @@ JST = timezone(timedelta(hours=9))
 TST = timezone(timedelta(hours=8))
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_FILE = ROOT / "docs" / "data" / "products.json"
-CACHE_FILE = ROOT / "scraper" / "cache" / "jp_l1ids.json"
+DATA_DIR = ROOT / "docs" / "data"
+CACHE_DIR = ROOT / "scraper" / "cache"
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 )
 
-TW_SEARCH = "https://d.uniqlo.com/tw/p/search/products/by-description"
-TW_IMG_BASE = "https://www.uniqlo.com/tw"
-TW_PRODUCT_URL = "https://www.uniqlo.com/tw/zh_TW/product-detail.html?productCode={}"
-
-JP_API = "https://www.uniqlo.com/jp/api/commerce/v5/ja/products"
-JP_PRODUCT_URL = "https://www.uniqlo.com/jp/ja/products/{}/{}"
-
 RATE_API = "https://open.er-api.com/v6/latest/JPY"
 
 CODE_RE = re.compile(r"\b(\d{6})\b")
+
+
+@dataclass(frozen=True)
+class Brand:
+    key: str          # 輸出檔名 / 網站上的品牌代號
+    name: str         # 顯示名稱
+    site: str         # 官網網域，例如 https://www.uniqlo.com
+    tw_api: str       # 台灣搜尋 API
+
+    @property
+    def tw_img_base(self) -> str:
+        return f"{self.site}/tw"
+
+    @property
+    def tw_product_url(self) -> str:
+        return f"{self.site}/tw/zh_TW/product-detail.html?productCode={{}}"
+
+    @property
+    def jp_api(self) -> str:
+        return f"{self.site}/jp/api/commerce/v5/ja/products"
+
+    @property
+    def jp_product_url(self) -> str:
+        return f"{self.site}/jp/ja/products/{{}}/{{}}"
+
+    @property
+    def cache_file(self) -> Path:
+        return CACHE_DIR / f"{self.key}_jp_l1ids.json"
+
+    @property
+    def out_file(self) -> Path:
+        return DATA_DIR / f"{self.key}.json"
+
+
+BRANDS = {
+    "uniqlo": Brand(
+        key="uniqlo", name="UNIQLO", site="https://www.uniqlo.com",
+        tw_api="https://d.uniqlo.com/tw/p/search/products/by-description",
+    ),
+    "gu": Brand(
+        key="gu", name="GU", site="https://www.gu-global.com",
+        tw_api="https://d.gu-global.com/tw/p/search/products/by-description",
+    ),
+}
 
 
 def log(*args):
     print(*args, file=sys.stderr, flush=True)
 
 
-def http(url: str, data: dict | None = None, retries: int = 3, timeout: int = 30):
+def http(url: str, data: dict | None = None, origin: str | None = None,
+         retries: int = 3, timeout: int = 30):
     headers = {"User-Agent": UA, "Accept": "application/json"}
     body = None
     if data is not None:
         body = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
-        headers["Origin"] = "https://www.uniqlo.com"
+    if origin:
+        headers["Origin"] = origin
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, data=body, headers=headers)
@@ -68,22 +113,28 @@ def http(url: str, data: dict | None = None, retries: int = 3, timeout: int = 30
             time.sleep(2 * (attempt + 1))
 
 
+def md(ts: float, tz: timezone) -> str:
+    """把截止時間（秒）轉成 M/D；結束時間常是隔天 00:00，所以先減 1 秒。"""
+    d = datetime.fromtimestamp(ts - 1, tz)
+    return f"{d.month}/{d.day}"
+
+
 # ---------- 台灣 ----------
 
-def fetch_tw() -> list[dict]:
+def fetch_tw(b: Brand) -> list[dict]:
     items, page, size = [], 1, 200
     while True:
-        resp = http(TW_SEARCH, {
+        resp = http(b.tw_api, {
             "description": "",
             "pageInfo": {"page": page, "pageSize": size},
             "rank": "overall",
             "belongTo": "pc",
-        })
+        }, origin=b.site)
         block = resp["resp"][0]
         batch = block.get("productList") or []
         items.extend(batch)
         total = block.get("productSum", 0)
-        log(f"TW page {page}: {len(items)}/{total}")
+        log(f"[{b.key}] TW page {page}: {len(items)}/{total}")
         if not batch or len(items) >= total:
             break
         page += 1
@@ -100,17 +151,33 @@ def tw_codes(p: dict) -> set[str]:
     return {c for c in codes if c}
 
 
+TW_SALE_LABEL = {"time_doptimal": "期間限定", "concessional_rate": "降價"}
+
+
+def tw_sale(p: dict) -> dict | None:
+    if not (p.get("originPrice") and p.get("minPrice") and p["originPrice"] > p["minPrice"]):
+        return None
+    end = p.get("timeLimitedEnd")
+    # 降價商品常帶著已過期的 timeLimitedEnd，只顯示還沒到期的截止日
+    if not end or end / 1000 < time.time():
+        end = None
+    return {
+        "type": TW_SALE_LABEL.get(p.get("label"), "特價"),
+        "until": md(end / 1000, TST) if end else None,
+    }
+
+
 # ---------- 日本 ----------
 
-def fetch_jp_list(extra: str = "") -> list[dict]:
+def fetch_jp_list(b: Brand, extra: str = "") -> list[dict]:
     items, offset, limit = [], 0, 100
     while True:
-        url = f"{JP_API}?path=%2C%2C%2C&offset={offset}&limit={limit}&httpFailure=true{extra}"
+        url = f"{b.jp_api}?path=%2C%2C%2C&offset={offset}&limit={limit}&httpFailure=true{extra}"
         res = http(url)["result"]
         batch = res.get("items") or []
         items.extend(batch)
         total = res["pagination"]["total"]
-        log(f"JP{extra} offset {offset}: {len(items)}/{total}")
+        log(f"[{b.key}] JP{extra} offset {offset}: {len(items)}/{total}")
         if not batch or len(items) >= total:
             break
         offset += limit
@@ -118,19 +185,22 @@ def fetch_jp_list(extra: str = "") -> list[dict]:
     return items
 
 
-def fetch_jp_l1ids(items: list[dict]) -> dict[str, list[str]]:
+def jp_detail_url(b: Brand, it: dict) -> str:
+    return (f"{b.jp_api}/{it['productId']}/price-groups/{it['priceGroup']}"
+            "/details?includeModelSize=false&httpFailure=true")
+
+
+def fetch_jp_l1ids(b: Brand, items: list[dict]) -> dict[str, list[str]]:
     cache: dict[str, list[str]] = {}
-    if CACHE_FILE.exists():
-        cache = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+    if b.cache_file.exists():
+        cache = json.loads(b.cache_file.read_text(encoding="utf-8"))
 
     todo = [it for it in items if it["productId"] not in cache]
-    log(f"JP details: {len(items) - len(todo)} cached, {len(todo)} to fetch")
+    log(f"[{b.key}] JP details: {len(items) - len(todo)} cached, {len(todo)} to fetch")
 
     def one(it):
-        url = (f"{JP_API}/{it['productId']}/price-groups/{it['priceGroup']}"
-               "/details?includeModelSize=false&httpFailure=true")
         try:
-            return it["productId"], http(url)["result"].get("l1Ids") or []
+            return it["productId"], http(jp_detail_url(b, it))["result"].get("l1Ids") or []
         except Exception as e:  # noqa: BLE001 — 單件失敗不影響整體
             log(f"  detail failed {it['productId']}: {e}")
             return it["productId"], None
@@ -145,8 +215,8 @@ def fetch_jp_l1ids(items: list[dict]) -> dict[str, list[str]]:
     # 只保留目前還在架上的商品，避免快取無限長大
     live = {it["productId"] for it in items}
     cache = {k: v for k, v in cache.items() if k in live}
-    CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    CACHE_FILE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    b.cache_file.parent.mkdir(parents=True, exist_ok=True)
+    b.cache_file.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
     return cache
 
 
@@ -159,25 +229,17 @@ def jp_price(it: dict) -> int:
     return int(prices["base"]["value"])
 
 
-def md(ts: float, tz: timezone) -> str:
-    """把截止時間（秒）轉成 M/D；結束時間常是隔天 00:00，所以先減 1 秒。"""
-    d = datetime.fromtimestamp(ts - 1, tz)
-    return f"{d.month}/{d.day}"
-
-
-def fetch_jp_sales() -> dict[str, dict]:
+def fetch_jp_sales(b: Brand) -> dict[str, dict]:
     """回傳 {productId: {"type": ..., "until": "M/D" 或 None}}。"""
     sales: dict[str, dict] = {}
-    for it in fetch_jp_list("&flagCodes=discount"):
+    for it in fetch_jp_list(b, "&flagCodes=discount"):
         sales[it["productId"]] = {"type": "降價", "until": None}
 
-    limited = fetch_jp_list("&flagCodes=limitedOffer")
+    limited = fetch_jp_list(b, "&flagCodes=limitedOffer")
 
     def until(it):
-        url = (f"{JP_API}/{it['productId']}/price-groups/{it['priceGroup']}"
-               "/details?includeModelSize=false&httpFailure=true")
         try:
-            flags = http(url)["result"]["representative"]["flags"]["priceFlags"]
+            flags = http(jp_detail_url(b, it))["result"]["representative"]["flags"]["priceFlags"]
             for f in flags:
                 if f.get("code") != "limitedOffer":
                     continue
@@ -195,24 +257,8 @@ def fetch_jp_sales() -> dict[str, dict]:
     with ThreadPoolExecutor(max_workers=6) as ex:
         for it, u in zip(limited, ex.map(until, limited)):
             sales[it["productId"]] = {"type": "期間限定", "until": u}
-    log(f"JP sales: {len(sales)}")
+    log(f"[{b.key}] JP sales: {len(sales)}")
     return sales
-
-
-TW_SALE_LABEL = {"time_doptimal": "期間限定", "concessional_rate": "降價"}
-
-
-def tw_sale(p: dict) -> dict | None:
-    if not (p.get("originPrice") and p.get("minPrice") and p["originPrice"] > p["minPrice"]):
-        return None
-    end = p.get("timeLimitedEnd")
-    # 降價商品常帶著已過期的 timeLimitedEnd，只顯示還沒到期的截止日
-    if not end or end / 1000 < time.time():
-        end = None
-    return {
-        "type": TW_SALE_LABEL.get(p.get("label"), "特價"),
-        "until": md(end / 1000, TST) if end else None,
-    }
 
 
 def jp_image(it: dict) -> str:
@@ -232,15 +278,13 @@ def fetch_rate() -> float:
     return float(data["rates"]["TWD"])
 
 
-# ---------- 主程式 ----------
+# ---------- 單一品牌 ----------
 
-def main():
-    tw = fetch_tw()
-    jp = fetch_jp_list()
-    l1ids = fetch_jp_l1ids(jp)
-    jp_sales = fetch_jp_sales()
-    rate = fetch_rate()
-    log(f"JPY→TWD rate: {rate}")
+def scrape_brand(b: Brand, rate: float) -> None:
+    tw = fetch_tw(b)
+    jp = fetch_jp_list(b)
+    l1ids = fetch_jp_l1ids(b, jp)
+    jp_sales = fetch_jp_sales(b)
 
     # 建立「編號 → 日本商品」索引；自家 l1Id 優先
     jp_by_code: dict[str, dict] = {}
@@ -273,20 +317,22 @@ def main():
                 "maxPrice": int(p.get("maxPrice") or 0),
                 "origin": int(p.get("originPrice") or 0),
                 "sale": tw_sale(p),
-                "url": TW_PRODUCT_URL.format(p.get("productCode")),
-                "img": TW_IMG_BASE + p["mainPic"] if p.get("mainPic") else "",
+                "url": b.tw_product_url.format(p.get("productCode")),
+                "img": b.tw_img_base + p["mainPic"] if p.get("mainPic") else "",
             },
             "jp": {
                 "id": match["productId"],
                 "name": match.get("name", ""),
                 "price": jp_price(match),
                 "sale": jp_sales.get(match["productId"]),
-                "url": JP_PRODUCT_URL.format(match["productId"], match.get("priceGroup", "00")),
+                "url": b.jp_product_url.format(match["productId"], match.get("priceGroup", "00")),
                 "img": jp_image(match),
             },
         })
 
     out = {
+        "brand": b.key,
+        "brandName": b.name,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "rate": {"JPY_TWD": rate, "source": "open.er-api.com"},
         "stats": {
@@ -296,9 +342,32 @@ def main():
         },
         "products": products,
     }
-    OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OUT_FILE.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    log(f"Done: TW {len(tw)}, JP {len(jp)}, matched {len(products)} → {OUT_FILE}")
+    b.out_file.parent.mkdir(parents=True, exist_ok=True)
+    b.out_file.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log(f"[{b.key}] Done: TW {len(tw)}, JP {len(jp)}, matched {len(products)} → {b.out_file}")
+
+
+# ---------- 主程式 ----------
+
+def main():
+    keys = sys.argv[1:] or list(BRANDS)
+    unknown = [k for k in keys if k not in BRANDS]
+    if unknown:
+        sys.exit(f"未知品牌：{', '.join(unknown)}（可用：{', '.join(BRANDS)}）")
+
+    rate = fetch_rate()
+    log(f"JPY→TWD rate: {rate}")
+
+    # 某個品牌失敗時保留它上一次的資料，其他品牌照常更新
+    failed = []
+    for k in keys:
+        try:
+            scrape_brand(BRANDS[k], rate)
+        except Exception as e:  # noqa: BLE001
+            log(f"[{k}] FAILED: {e}")
+            failed.append(k)
+    if failed:
+        sys.exit(f"失敗的品牌：{', '.join(failed)}")
 
 
 if __name__ == "__main__":

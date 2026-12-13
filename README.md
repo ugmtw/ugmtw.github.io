@@ -1,6 +1,6 @@
-# UNIQLO 台日比價
+# UNIQLO・GU 台日比價
 
-比較 UNIQLO 台灣官網與日本官網同一商品的價格，日本價格以即時匯率換算台幣，可切換是否扣除 10% 消費稅（觀光客免稅價）。
+比較 UNIQLO、GU 台灣官網與日本官網同一商品的價格，日本價格以即時匯率換算台幣，可切換是否扣除 10% 消費稅（觀光客免稅價）。
 
 純靜態網站，放在 GitHub Pages；價格由 GitHub Actions 每天自動爬取並 commit 回 repo。
 
@@ -10,7 +10,7 @@
 scraper/scrape.py          爬蟲（只用 Python 標準函式庫）
 scraper/cache/             日本商品編號對照快取（減少每次請求量）
 docs/                      GitHub Pages 網站根目錄
-docs/data/products.json    爬蟲輸出，網站讀這個檔
+docs/data/<品牌>.json      爬蟲輸出（uniqlo.json、gu.json），網站讀這些檔
 .github/workflows/update.yml  每日排程
 ```
 
@@ -18,12 +18,16 @@ docs/data/products.json    爬蟲輸出，網站讀這個檔
 
 | 來源 | 端點 |
 |---|---|
-| 台灣商品 | `POST https://d.uniqlo.com/tw/p/search/products/by-description` |
-| 日本商品列表 | `GET https://www.uniqlo.com/jp/api/commerce/v5/ja/products` |
+| 台灣商品 | `POST https://d.uniqlo.com/tw/p/search/products/by-description`（GU：`d.gu-global.com`） |
+| 日本商品列表 | `GET https://www.uniqlo.com/jp/api/commerce/v5/ja/products`（GU：`www.gu-global.com`） |
 | 日本商品詳情（取 `l1Ids`） | `GET .../products/{id}/price-groups/{group}/details` |
 | 匯率 | `https://open.er-api.com/v6/latest/JPY`（網頁載入時也會抓即時匯率） |
 
-台日同一商品的 6 碼編號常常不同（例如台灣 `489682` = 日本 `469742`）。日本商品詳情的 `l1Ids` 列出該商品在各地區用的編號，爬蟲用它來和台灣商品的編號配對。
+台日同一商品的 6 碼編號常常不同（例如台灣 `489682` = 日本 `469742`）。日本商品詳情的 `l1Ids` 列出該商品在各地區用的編號，爬蟲用它來和台灣商品的編號配對。GU 與 UNIQLO 同屬迅銷集團，系統相同，只有網域不同，品牌設定在 `scraper/scrape.py` 的 `BRANDS`。
+
+只跑單一品牌：`python scraper/scrape.py gu`。某個品牌失敗時會保留它上一次的資料，其他品牌照常更新。
+
+MUJI 尚未加入：台灣官網（91APP）商品頁有 13 碼商品條碼可以和日本官網配對，但日本 MUJI 網路商店 2026 年 12 月暫停服務中，無法取得日本價格。
 
 ## 本機執行
 

@@ -1,16 +1,26 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.3.0";
+  const APP_VERSION = "1.4.0";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
 
-  const state = { all: [], rate: 0, rateSrc: "", updatedAt: "", shown: PAGE };
+  const BRANDS = {
+    uniqlo: { name: "UNIQLO", hint: "例如 HEATTECH、469742" },
+    gu: { name: "GU", hint: "例如 牛仔褲、364634" },
+  };
+  const BRAND_KEY = "uq-brand";
+  const state = { brand: "uniqlo", all: [], rate: 0, rateSrc: "", liveRate: null, updatedAt: "", shown: PAGE };
+  const cache = {}; // 已載入的品牌資料
 
-  // 收藏存在瀏覽器 localStorage，以「台灣編號|日本編號」當 key
+  // 收藏存在瀏覽器 localStorage，以「台灣編號|日本編號」當 key。
+  // UNIQLO 沿用最早的格式（沒有品牌前綴），其他品牌加上「品牌:」避免編號重複。
   const FAV_KEY = "uq-favs";
   const favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
-  const favId = (p) => `${p.code}|${p.jp.id}`;
+  const favPrefix = () => (state.brand === "uniqlo" ? "" : `${state.brand}:`);
+  const favId = (p) => `${favPrefix()}${p.code}|${p.jp.id}`;
+  const isBrandFav = (id) => (state.brand === "uniqlo" ? !id.includes(":") : id.startsWith(favPrefix()));
+  const favCount = () => [...favs].filter(isBrandFav).length;
   const HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>`;
   const saveFavs = () => localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
 
@@ -102,7 +112,7 @@
     const list = filtered();
     const page = list.slice(0, state.shown);
     $("grid").innerHTML = page.length ? page.map(card).join("") : `<div class="empty">${$("onlyFav").checked ? "還沒有收藏商品，點商品圖片右上角的 ♡ 就能收藏" : "找不到符合的商品"}</div>`;
-    $("favCount").textContent = favs.size;
+    $("favCount").textContent = favCount();
     $("more").hidden = list.length <= state.shown;
     const cheaperJp = list.filter((p) => saving(p).abs > 0).length;
     const upd = state.updatedAt ? new Date(state.updatedAt).toLocaleString("zh-TW", { hour12: false }) : "-";
@@ -121,24 +131,60 @@
     return null;
   }
 
-  async function init() {
-    const res = await fetch("data/products.json", { cache: "no-cache" });
-    const data = await res.json();
+  async function loadBrand(brand) {
+    if (!cache[brand]) {
+      const res = await fetch(`data/${brand}.json`, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`${BRANDS[brand].name} 資料讀取失敗（${res.status}）`);
+      cache[brand] = await res.json();
+    }
+    return cache[brand];
+  }
+
+  async function switchBrand(brand) {
+    if (!BRANDS[brand]) brand = "uniqlo";
+    state.brand = brand;
+    localStorage.setItem(BRAND_KEY, brand);
+    document.querySelectorAll("#brands [data-brand]").forEach((b) => {
+      const on = b.dataset.brand === brand;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on);
+    });
+    $("q").placeholder = `搜尋 ${BRANDS[brand].name} 商品名稱或編號，${BRANDS[brand].hint}`;
+    const u = new URL(location.href);
+    u.searchParams.set("brand", brand);
+    history.replaceState(null, "", u.toString());
+
+    $("meta").textContent = "載入中…";
+    const data = await loadBrand(brand);
+    if (state.brand !== brand) return; // 載入途中又切換了品牌
     state.all = data.products;
-    state.rate = data.rate.JPY_TWD;
-    state.rateSrc = "價格更新時";
     state.updatedAt = data.updatedAt;
+    if (state.liveRate) { state.rate = state.liveRate; state.rateSrc = "即時"; }
+    else { state.rate = data.rate.JPY_TWD; state.rateSrc = "價格更新時"; }
 
+    // 各品牌的性別分類不同，切換時重建選單（原本選的若還存在就保留）
+    const keep = $("gender").value;
     const genders = [...new Set(state.all.map((p) => p.gender).filter(Boolean))];
-    $("gender").insertAdjacentHTML("beforeend", genders.map((g) => `<option>${esc(g)}</option>`).join(""));
+    $("gender").innerHTML = `<option value="">全部</option>` + genders.map((g) => `<option>${esc(g)}</option>`).join("");
+    $("gender").value = genders.includes(keep) ? keep : "";
+    reset();
+  }
 
-    const q = new URLSearchParams(location.search).get("q");
+  async function init() {
+    const params = new URLSearchParams(location.search);
+    const q = params.get("q");
     if (q) $("q").value = q;
-    render();
+    await switchBrand(params.get("brand") || localStorage.getItem(BRAND_KEY) || "uniqlo");
 
     const live = await liveRate();
-    if (live) { state.rate = live; state.rateSrc = "即時"; render(); }
+    if (live) { state.liveRate = live; state.rate = live; state.rateSrc = "即時"; render(); }
   }
+
+  $("brands").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-brand]");
+    if (!b || b.dataset.brand === state.brand) return;
+    switchBrand(b.dataset.brand).catch((err) => { $("meta").textContent = err.message; });
+  });
 
   let t;
   $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(reset, 150); });
@@ -163,7 +209,7 @@
     btn.classList.toggle("on", on);
     btn.setAttribute("aria-pressed", on);
     btn.setAttribute("aria-label", on ? "取消收藏" : "加入收藏");
-    $("favCount").textContent = favs.size;
+    $("favCount").textContent = favCount();
   });
   $("more").addEventListener("click", () => { state.shown += PAGE; render(); });
 

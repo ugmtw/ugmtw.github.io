@@ -3,20 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UNIQLO 台日比價</title>
-  <meta name="description" content="UNIQLO 台灣與日本官網價格比較，含即時匯率與日本免稅價換算。">
-  <link rel="stylesheet" href="style.css?v=1.3.0">
+  <title>UNIQLO・GU 台日比價</title>
+  <meta name="description" content="UNIQLO、GU 台灣與日本官網價格比較，含即時匯率與日本免稅價換算。">
+  <link rel="stylesheet" href="style.css?v=1.4.0">
 </head>
 <body>
   <header class="top">
     <div class="wrap">
-      <h1>UNIQLO 台日比價</h1>
+      <h1>台日比價</h1>
       <p class="sub">同一件商品，台灣官網 vs 日本官網，換算成台幣比一比</p>
+      <nav class="brands" id="brands" aria-label="品牌">
+        <button data-brand="uniqlo">UNIQLO</button>
+        <button data-brand="gu">GU</button>
+      </nav>
     </div>
   </header>
 
   <section class="controls wrap">
-    <input id="q" type="search" placeholder="搜尋商品名稱或編號，例如 HEATTECH、469742" autocomplete="off">
+    <input id="q" type="search" placeholder="搜尋商品名稱或編號" autocomplete="off">
     <div class="row">
       <select id="gender" aria-label="性別">
         <option value="">全部</option>
@@ -54,12 +58,12 @@
   </main>
 
   <footer class="wrap foot">
-    <p>價格來源：UNIQLO 台灣官網、UNIQLO 日本官網，每日自動更新；實際售價以官網與門市為準。</p>
+    <p>價格來源：UNIQLO、GU 台灣官網與日本官網，每日自動更新；實際售價以官網與門市為準。</p>
     <p>日本免稅：外國觀光客於同一店舖單日購物滿 ¥5,000（未稅）可免 10% 消費稅，需出示護照。日本官網特價時只標示特價、不公布原價，因此日本特價不顯示劃線原價。台日編號以日本官網商品資料配對，少數商品可能有款式差異。</p>
-    <p>本站為個人製作的比價工具，非 UNIQLO 官方網站。</p>
-    <p class="ver">版本 v<span id="ver">1.3.0</span></p>
+    <p>本站為個人製作的比價工具，非 UNIQLO、GU 官方網站。</p>
+    <p class="ver">版本 v<span id="ver">1.4.0</span></p>
   </footer>
 
-  <script src="app.js?v=1.3.0"></script>
+  <script src="app.js?v=1.4.0"></script>
 </body>
 </html>

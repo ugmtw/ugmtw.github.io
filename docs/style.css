@@ -22,6 +22,9 @@ body {
 .top h1 { margin: 0; font-size: 24px; letter-spacing: .02em; }
 .top .sub { margin: 4px 0 0; opacity: .9; font-size: 14px; }
 
+.brands { display: flex; gap: 8px; margin-top: 12px; }
+.brands button { padding: 6px 18px; border: 1px solid rgba(255,255,255,.7); border-radius: 999px; background: transparent; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.brands button.on { background: #fff; color: var(--red); border-color: #fff; }
 .controls { padding-top: 16px; padding-bottom: 8px; position: sticky; top: 0; background: var(--bg); z-index: 5; }
 #q { width: 100%; padding: 12px 14px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; }
