@@ -151,20 +151,24 @@ def tw_codes(p: dict) -> set[str]:
     return {c for c in codes if c}
 
 
-TW_SALE_LABEL = {"time_doptimal": "期間限定", "concessional_rate": "降價"}
-
-
 def tw_sale(p: dict) -> dict | None:
+    """官網只有兩種：期間限定（time_doptimal，時間到恢復原價）與降價（concessional_rate，永久調降）。
+
+    要看 identity（商品的所有標籤），不能看 label：label 只是主打標籤，
+    例如「網路獨家」「男女適用」的降價商品，label 不是 concessional_rate。
+    """
     if not (p.get("originPrice") and p.get("minPrice") and p["originPrice"] > p["minPrice"]):
         return None
-    end = p.get("timeLimitedEnd")
-    # 降價商品常帶著已過期的 timeLimitedEnd，只顯示還沒到期的截止日
-    if not end or end / 1000 < time.time():
-        end = None
-    return {
-        "type": TW_SALE_LABEL.get(p.get("label"), "特價"),
-        "until": md(end / 1000, TST) if end else None,
-    }
+    tags = set(p.get("identity") or []) | {p.get("label")}
+    if "time_doptimal" in tags:
+        kind = "期間限定"
+        end = p.get("timeLimitedEnd")
+        if not end or end / 1000 < time.time():
+            end = None
+    else:
+        # 降價商品常帶著已過期或無意義的 timeLimitedEnd，不顯示截止日
+        kind, end = "降價", None
+    return {"type": kind, "until": md(end / 1000, TST) if end else None}
 
 
 # ---------- 日本 ----------

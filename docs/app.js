@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.4.3";
+  const APP_VERSION = "1.4.4";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -83,7 +83,8 @@
     else if (s.abs > 0) badge = b("jp", `日本便宜 ${pct}%（省 ${fmtTwd(s.abs)}）`, `日本 -${pct}%`);
     else badge = b("tw", `台灣便宜 ${pct}%（省 ${fmtTwd(-s.abs)}）`, `台灣 -${pct}%`);
 
-    const twStrike = p.tw.origin > p.tw.price ? `<span class="strike">${fmtTwd(p.tw.origin)}</span>` : "";
+    // 沒有原價時也輸出空的 strike，讓窄卡片每張都保留同樣的高度
+    const twStrike = `<span class="strike">${p.tw.origin > p.tw.price ? fmtTwd(p.tw.origin) : ""}</span>`;
     const jpYen = $("taxfree").checked ? `${fmtJpy(p.jp.price / TAX)} 免稅` : fmtJpy(p.jp.price);
 
     const fav = favs.has(favId(p));
