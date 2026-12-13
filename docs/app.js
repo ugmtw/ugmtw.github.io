@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.6.4";
+  const APP_VERSION = "1.6.5";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -349,6 +349,43 @@
     $("iosGuide").hidden = !isIOS;
     $("otherGuide").hidden = isIOS;
   });
+
+  // ---------- 下拉更新 ----------
+  // 一般瀏覽器本來就能下拉重新整理；從主畫面打開（沒有網址列）時 iPhone 不支援，所以自己做。
+  // 網址加 ?ptr 可在一般瀏覽器測試。
+  if (isStandalone() || new URLSearchParams(location.search).has("ptr")) {
+    const PULL = 70; // 拉超過這個距離放開就更新
+    const ptr = $("ptr");
+    let startY = null, dist = 0;
+    const setPull = (d) => {
+      dist = d;
+      ptr.style.transform = `translate(-50%, ${Math.min(d, 110) - 60}px)`;
+      ptr.style.opacity = Math.min(d / PULL, 1);
+      ptr.classList.toggle("ready", d >= PULL);
+      $("ptrText").textContent = d >= PULL ? "放開更新" : "下拉更新";
+    };
+    window.addEventListener("touchstart", (e) => {
+      startY = window.scrollY <= 0 && $("sheet").hidden ? e.touches[0].clientY : null;
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      if (startY === null) return;
+      const d = (e.touches[0].clientY - startY) * 0.55; // 加點阻力，手感比較像原生
+      if (d > 0 && window.scrollY <= 0) setPull(d); else if (dist) setPull(0);
+    }, { passive: true });
+    window.addEventListener("touchend", () => {
+      if (startY === null) return;
+      startY = null;
+      if (dist >= PULL) {
+        ptr.classList.add("loading");
+        $("ptrText").textContent = "更新中…";
+        ptr.style.transform = "translate(-50%, 20px)";
+        // 重新載入會一併檢查新版本、重新讀價格資料
+        setTimeout(() => location.reload(), 250);
+      } else {
+        setPull(0);
+      }
+    });
+  }
 
   // ---------- 新版偵測 ----------
   // GitHub Pages 會讓瀏覽器快取網頁 10 分鐘，發佈新版後重新整理可能還是舊版。

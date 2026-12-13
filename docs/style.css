@@ -48,6 +48,12 @@ body {
 .sheet-close { margin-top: 4px; padding: 10px; border: none; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; }
 .toast[hidden] { display: none; }
+/* 下拉更新提示（只在從主畫面打開時啟用） */
+.ptr { position: fixed; left: 50%; top: env(safe-area-inset-top); z-index: 40; transform: translate(-50%, -60px); opacity: 0; display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.18); pointer-events: none; transition: opacity .15s; }
+.ptr-icon { display: inline-block; transition: transform .2s; }
+.ptr.ready .ptr-icon { transform: rotate(180deg); }
+.ptr.loading .ptr-icon { animation: ptr-spin .8s linear infinite; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
 
 .brands { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
 .brands button { padding: 6px 18px; border: 1px solid rgba(255,255,255,.7); border-radius: 999px; background: transparent; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
