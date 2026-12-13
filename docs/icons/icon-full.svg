@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <rect width="90" height="180" fill="#e60012"/><rect x="90" width="90" height="180" fill="#0b2c6b"/>
+  <text x="90" y="116" text-anchor="middle" font-size="84" font-weight="900" fill="#fff" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" letter-spacing="-2">JP</text>
+  <text x="90" y="152" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" fill-opacity=".85" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" letter-spacing="3">PRICE</text>
+</svg>

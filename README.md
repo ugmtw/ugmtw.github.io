@@ -1,4 +1,4 @@
-# 去日本再買｜UNIQLO・GU 台日比價
+# JP PRICE｜日本價・UNIQLO GU 台日比價
 
 網站：https://ugmtw.github.io/
 

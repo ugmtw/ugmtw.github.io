@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.5.1";
+  const APP_VERSION = "1.6.0";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -206,7 +206,7 @@
     applyView();
   }
 
-  // 「台日比價」或「台灣官網沒有」：換資料來源、排序選項與性別選單
+  // 「台日比價」或「日本限定」：換資料來源、排序選項與性別選單
   function applyView() {
     if (!state.data) return;
     const jpOnly = jpOnlyView();
