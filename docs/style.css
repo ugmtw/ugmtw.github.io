@@ -55,8 +55,9 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; }
 
 .badge .short, .mobile-only { display: none; }
-.fav { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,.9); color: var(--red); font-size: 20px; line-height: 36px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); padding: 0; }
-.fav.on { background: var(--red); color: #fff; }
+.fav { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; padding: 4px; border: none; background: none; cursor: pointer; }
+.fav svg { width: 100%; height: 100%; display: block; fill: rgba(255,255,255,.6); stroke: #9a9a9a; stroke-width: 1.8; transition: fill .15s, stroke .15s; }
+.fav.on svg { fill: var(--red); stroke: var(--red); }
 
 /* 手機：一排兩張卡片，控制列縮小、不固定在上方 */
 @media (max-width: 600px) {
@@ -79,7 +80,6 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
   .badge { font-size: 11px; padding: 1px 6px; }
   .prices { font-size: 13px; }
   .sale { font-size: 10px; padding: 0 4px; }
-  .fav { width: 32px; height: 32px; line-height: 32px; font-size: 18px; top: 6px; right: 6px; }
 }
 
 /* 手機每排 3、4 個：精簡卡片內容 */
@@ -100,5 +100,5 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
   .grid[data-cols="4"] .side .lbl { font-size: 9px; gap: 3px; }
   .grid[data-cols="4"] .sale { font-size: 8px; padding: 0 3px; line-height: 14px; }
   .grid[data-cols="4"] .strike { display: block; margin-left: 0; font-size: 9px; }
-  .grid[data-cols="3"] .fav, .grid[data-cols="4"] .fav { width: 26px; height: 26px; line-height: 26px; font-size: 15px; top: 4px; right: 4px; }
+  .grid[data-cols="3"] .fav, .grid[data-cols="4"] .fav { width: 26px; height: 26px; padding: 3px; top: 3px; right: 3px; }
 }

@@ -9,6 +9,7 @@
   const FAV_KEY = "uq-favs";
   const favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
   const favId = (p) => `${p.code}|${p.jp.id}`;
+  const HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>`;
   const saveFavs = () => localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
 
   const fmtTwd = (n) => "NT$" + Math.round(n).toLocaleString("zh-TW");
@@ -75,7 +76,7 @@
 
     const fav = favs.has(favId(p));
     return `<article class="card">
-      <button class="fav${fav ? " on" : ""}" data-fav="${esc(favId(p))}" aria-pressed="${fav}" aria-label="${fav ? "取消收藏" : "加入收藏"}">${fav ? "♥" : "♡"}</button>
+      <button class="fav${fav ? " on" : ""}" data-fav="${esc(favId(p))}" aria-pressed="${fav}" aria-label="${fav ? "取消收藏" : "加入收藏"}">${HEART}</button>
       <img loading="lazy" src="${esc(p.tw.img || p.jp.img)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='${esc(p.jp.img)}'">
       <div class="body">
         <p class="name">${esc(p.name)}</p>
@@ -158,7 +159,6 @@
     if ($("onlyFav").checked) { render(); return; }
     const on = favs.has(id);
     btn.classList.toggle("on", on);
-    btn.textContent = on ? "♥" : "♡";
     btn.setAttribute("aria-pressed", on);
     btn.setAttribute("aria-label", on ? "取消收藏" : "加入收藏");
     $("favCount").textContent = favs.size;
