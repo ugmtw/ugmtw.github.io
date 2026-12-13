@@ -1,5 +1,7 @@
 # 去日本再買｜UNIQLO・GU 台日比價
 
+網站：https://ugmtw.github.io/
+
 比較 UNIQLO、GU 台灣官網與日本官網同一商品的價格，日本價格以即時匯率換算台幣，可切換是否扣除 10% 消費稅（觀光客免稅價）。
 
 純靜態網站，放在 GitHub Pages；價格由 GitHub Actions 每天自動爬取並 commit 回 repo。

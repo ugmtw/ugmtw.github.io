@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.5.0";
+  const APP_VERSION = "1.5.1";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@
   const favPrefix = () => (state.brand === "uniqlo" ? "" : `${state.brand}:`);
   // 台灣官網沒有的商品用「jp|日本編號」
   const favId = (p) => `${favPrefix()}${p.tw ? p.code : "jp"}|${p.jp.id}`;
-  const jpOnlyView = () => $("view").value === "jponly";
+  const jpOnlyView = () => $("view").checked;
   const isBrandFav = (id) => (state.brand === "uniqlo" ? !id.includes(":") : id.startsWith(favPrefix()));
   const favCount = () => [...favs].filter(isBrandFav).length;
   const HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>`;
@@ -92,7 +92,7 @@
       <div class="body">
         <p class="name">${esc(p.name)}</p>
         <span class="code"><span>${esc(p.gender)}</span>・<span>日 ${esc(p.jp.id)}</span></span>
-        <span class="badge na"><span class="long">台灣官網沒有</span><span class="short">台灣沒有</span></span>
+        <span class="badge na"><span class="long">日本限定</span><span class="short">日本限定</span></span>
         <div class="prices">
           <div class="side">
             <div class="lbl">台灣</div>
@@ -153,7 +153,7 @@
     $("more").hidden = list.length <= state.shown;
     const upd = state.updatedAt ? new Date(state.updatedAt).toLocaleString("zh-TW", { hour12: false }) : "-";
     const head = jpOnlyView()
-      ? `共 ${list.length} 件（台灣官網找不到，可能是日本限定、台灣只在門市賣或暫時下架）`
+      ? `共 ${list.length} 件日本限定（台灣官網找不到，台灣門市可能仍有販售）`
       : `共 ${list.length} 件（日本較便宜 ${list.filter((p) => saving(p).abs > 0).length} 件）`;
     $("meta").textContent =
       `${head}・匯率 1 JPY = ${state.rate.toFixed(4)} TWD（${state.rateSrc}）・價格更新：${upd}`;
@@ -235,7 +235,7 @@
 
   async function init() {
     const params = new URLSearchParams(location.search);
-    if (params.get("view") === "jponly") $("view").value = "jponly";
+    if (params.get("view") === "jponly") $("view").checked = true;
     const q = params.get("q");
     if (q) $("q").value = q;
     await switchBrand(params.get("brand") || localStorage.getItem(BRAND_KEY) || "uniqlo");
