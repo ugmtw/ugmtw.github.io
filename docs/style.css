@@ -1,5 +1,6 @@
 :root {
   --red: #e60012;
+  --brand: var(--red); /* 標題區顏色，依品牌切換 */
   --ink: #1b1b1b;
   --muted: #6b6b6b;
   --line: #e5e5e5;
@@ -9,6 +10,7 @@
   --bad: #b3261e;
   --bad-bg: #fbeaea;
 }
+body[data-brand="gu"] { --brand: #0b2c6b; } /* GU 深藍 */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -18,13 +20,13 @@ body {
   line-height: 1.5;
 }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
-.top { background: var(--red); color: #fff; padding: 20px 0 16px; }
+.top { background: var(--brand); transition: background-color .2s; color: #fff; padding: 20px 0 16px; }
 .top h1 { margin: 0; font-size: 24px; letter-spacing: .02em; }
 .top .sub { margin: 4px 0 0; opacity: .9; font-size: 14px; }
 
 .brands { display: flex; gap: 8px; margin-top: 12px; }
 .brands button { padding: 6px 18px; border: 1px solid rgba(255,255,255,.7); border-radius: 999px; background: transparent; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
-.brands button.on { background: #fff; color: var(--red); border-color: #fff; }
+.brands button.on { background: #fff; color: var(--brand); border-color: #fff; }
 .controls { padding-top: 16px; padding-bottom: 8px; position: sticky; top: 0; background: var(--bg); z-index: 5; }
 #q { width: 100%; padding: 12px 14px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; }

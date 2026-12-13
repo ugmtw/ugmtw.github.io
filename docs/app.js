@@ -1,13 +1,13 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.4.0";
+  const APP_VERSION = "1.4.1";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
 
   const BRANDS = {
-    uniqlo: { name: "UNIQLO", hint: "例如 HEATTECH、469742" },
-    gu: { name: "GU", hint: "例如 牛仔褲、364634" },
+    uniqlo: { name: "UNIQLO", hint: "例如 HEATTECH、469742", color: "#e60012" },
+    gu: { name: "GU", hint: "例如 牛仔褲、364634", color: "#0b2c6b" },
   };
   const BRAND_KEY = "uq-brand";
   const state = { brand: "uniqlo", all: [], rate: 0, rateSrc: "", liveRate: null, updatedAt: "", shown: PAGE };
@@ -144,6 +144,8 @@
     if (!BRANDS[brand]) brand = "uniqlo";
     state.brand = brand;
     localStorage.setItem(BRAND_KEY, brand);
+    document.body.dataset.brand = brand;
+    document.querySelector('meta[name="theme-color"]').content = BRANDS[brand].color;
     document.querySelectorAll("#brands [data-brand]").forEach((b) => {
       const on = b.dataset.brand === brand;
       b.classList.toggle("on", on);

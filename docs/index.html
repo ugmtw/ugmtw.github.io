@@ -3,11 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e60012">
   <title>UNIQLO・GU 台日比價</title>
   <meta name="description" content="UNIQLO、GU 台灣與日本官網價格比較，含即時匯率與日本免稅價換算。">
-  <link rel="stylesheet" href="style.css?v=1.4.0">
+  <link rel="stylesheet" href="style.css?v=1.4.1">
 </head>
 <body>
+  <script>
+    // 在畫面出現前先套用品牌顏色，避免 GU 頁面先閃一下紅色
+    (function () {
+      var b = new URLSearchParams(location.search).get("brand") || localStorage.getItem("uq-brand");
+      if (b === "gu") document.body.dataset.brand = "gu";
+    })();
+  </script>
   <header class="top">
     <div class="wrap">
       <h1>台日比價</h1>
@@ -61,9 +69,9 @@
     <p>價格來源：UNIQLO、GU 台灣官網與日本官網，每日自動更新；實際售價以官網與門市為準。</p>
     <p>日本免稅：外國觀光客於同一店舖單日購物滿 ¥5,000（未稅）可免 10% 消費稅，需出示護照。日本官網特價時只標示特價、不公布原價，因此日本特價不顯示劃線原價。台日編號以日本官網商品資料配對，少數商品可能有款式差異。</p>
     <p>本站為個人製作的比價工具，非 UNIQLO、GU 官方網站。</p>
-    <p class="ver">版本 v<span id="ver">1.4.0</span></p>
+    <p class="ver">版本 v<span id="ver">1.4.1</span></p>
   </footer>
 
-  <script src="app.js?v=1.4.0"></script>
+  <script src="app.js?v=1.4.1"></script>
 </body>
 </html>
