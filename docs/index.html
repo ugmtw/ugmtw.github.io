@@ -35,8 +35,14 @@
         <option value="jp">日本特價中</option>
         <option value="none">兩邊都是原價</option>
       </select>
+      <select id="cols" class="mobile-only" aria-label="每排顯示">
+        <option value="2">每排 2 個</option>
+        <option value="3">每排 3 個</option>
+        <option value="4">每排 4 個</option>
+      </select>
       <label class="chk"><input id="taxfree" type="checkbox" checked> 日本免稅價（扣 10% 消費稅）</label>
       <label class="chk"><input id="onlyJp" type="checkbox"> 只看日本比較便宜</label>
+      <label class="chk"><input id="onlyFav" type="checkbox"> 只看收藏 ♥ <span id="favCount">0</span></label>
     </div>
     <div class="meta" id="meta">載入中…</div>
   </section>

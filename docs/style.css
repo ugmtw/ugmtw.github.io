@@ -30,19 +30,19 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .meta { color: var(--muted); font-size: 13px; margin-top: 8px; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 8px 0 24px; }
-.card { background: #fff; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--line); }
+.card { position: relative; background: #fff; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--line); }
 .card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #eee; }
 .card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .card .name { font-size: 14px; font-weight: 600; margin: 0; }
 .card .code { font-size: 12px; color: var(--muted); }
-.prices { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 14px; align-items: baseline; margin-top: auto; }
-.prices .lbl { color: var(--muted); font-size: 12px; }
+.prices { display: flex; flex-direction: column; gap: 6px; font-size: 14px; margin-top: auto; }
+.side { display: flex; flex-direction: column; gap: 1px; }
+.side .lbl { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .prices a { color: inherit; text-decoration: none; }
 .prices a:hover { text-decoration: underline; }
 .prices .win { font-weight: 700; }
 .strike { text-decoration: line-through; color: var(--muted); font-size: 12px; margin-left: 4px; }
-.prices > a + .sale { grid-column: 2; }
-.sale { justify-self: start; font-size: 11px; font-weight: 700; color: #fff; background: var(--red); padding: 0 6px; border-radius: 3px; line-height: 18px; }
+.sale { font-size: 11px; font-weight: 700; color: #fff; background: var(--red); padding: 0 6px; border-radius: 3px; line-height: 18px; }
 .yen { color: var(--muted); font-size: 12px; }
 .badge { align-self: flex-start; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .badge.jp { color: var(--good); background: var(--good-bg); }
@@ -50,5 +50,55 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .badge.eq { color: var(--muted); background: #eee; }
 
 .more { display: block; margin: 0 auto 32px; padding: 10px 28px; border: 1px solid var(--ink); background: #fff; border-radius: 999px; font-size: 14px; cursor: pointer; }
+.more[hidden] { display: none; }
 .foot { color: var(--muted); font-size: 12px; padding-bottom: 32px; }
 .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; }
+
+.badge .short, .mobile-only { display: none; }
+.fav { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,.9); color: var(--red); font-size: 20px; line-height: 36px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); padding: 0; }
+.fav.on { background: var(--red); color: #fff; }
+
+/* 手機：一排兩張卡片，控制列縮小、不固定在上方 */
+@media (max-width: 600px) {
+  .wrap { padding: 0 10px; }
+  .top { padding: 14px 0 10px; }
+  .top h1 { font-size: 20px; }
+  .top .sub { font-size: 12px; }
+  .controls { position: static; padding-top: 10px; }
+  #q { padding: 10px 12px; }
+  .row { gap: 6px 10px; }
+  select { padding: 6px 8px; font-size: 13px; }
+  .chk { font-size: 13px; }
+  .mobile-only { display: inline-block; }
+  .grid { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 8px; }
+  .grid[data-cols="3"] { --cols: 3; gap: 6px; }
+  .grid[data-cols="4"] { --cols: 4; gap: 4px; }
+  .card .body { padding: 8px; gap: 4px; }
+  .card .name { font-size: 13px; }
+  .card .code { font-size: 11px; }
+  .badge { font-size: 11px; padding: 1px 6px; }
+  .prices { font-size: 13px; }
+  .sale { font-size: 10px; padding: 0 4px; }
+  .fav { width: 32px; height: 32px; line-height: 32px; font-size: 18px; top: 6px; right: 6px; }
+}
+
+/* 手機每排 3、4 個：精簡卡片內容 */
+@media (max-width: 600px) {
+  .grid[data-cols="3"] .code, .grid[data-cols="4"] .code,
+  .grid[data-cols="3"] .yen, .grid[data-cols="4"] .yen,
+  .grid[data-cols="3"] .badge .long, .grid[data-cols="4"] .badge .long { display: none; }
+  .grid[data-cols="3"] .badge .short, .grid[data-cols="4"] .badge .short { display: inline; }
+  .grid[data-cols="3"] .card .body { padding: 6px; gap: 3px; }
+  .grid[data-cols="3"] .card .name { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .grid[data-cols="3"] .prices { font-size: 12px; gap: 4px; }
+  .grid[data-cols="3"] .strike { display: block; margin-left: 0; font-size: 10px; }
+  .grid[data-cols="4"] .card { border-radius: 6px; }
+  .grid[data-cols="4"] .card .body { padding: 4px; gap: 2px; }
+  .grid[data-cols="4"] .card .name { font-size: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .grid[data-cols="4"] .badge { font-size: 9px; padding: 0 4px; }
+  .grid[data-cols="4"] .prices { font-size: 10px; gap: 2px; }
+  .grid[data-cols="4"] .side .lbl { font-size: 9px; gap: 3px; }
+  .grid[data-cols="4"] .sale { font-size: 8px; padding: 0 3px; line-height: 14px; }
+  .grid[data-cols="4"] .strike { display: block; margin-left: 0; font-size: 9px; }
+  .grid[data-cols="3"] .fav, .grid[data-cols="4"] .fav { width: 26px; height: 26px; line-height: 26px; font-size: 15px; top: 4px; right: 4px; }
+}

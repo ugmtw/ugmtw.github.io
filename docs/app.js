@@ -5,6 +5,12 @@
 
   const state = { all: [], rate: 0, rateSrc: "", updatedAt: "", shown: PAGE };
 
+  // 收藏存在瀏覽器 localStorage，以「台灣編號|日本編號」當 key
+  const FAV_KEY = "uq-favs";
+  const favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
+  const favId = (p) => `${p.code}|${p.jp.id}`;
+  const saveFavs = () => localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+
   const fmtTwd = (n) => "NT$" + Math.round(n).toLocaleString("zh-TW");
   const fmtJpy = (n) => "¥" + Math.round(n).toLocaleString("ja-JP");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -25,7 +31,9 @@
     const g = $("gender").value;
     const onlyJp = $("onlyJp").checked;
     const sale = $("sale").value;
+    const onlyFav = $("onlyFav").checked;
     let list = state.all.filter((p) => {
+      if (onlyFav && !favs.has(favId(p))) return false;
       if (g && p.gender !== g) return false;
       if (q && !(`${p.name} ${p.jp.name} ${p.code} ${p.jp.id}`.toLowerCase().includes(q))) return false;
       if (onlyJp && saving(p).abs <= 0) return false;
@@ -56,24 +64,32 @@
     const jp = jpTwd(p);
     const pct = Math.round(Math.abs(s.pct) * 100);
     let badge;
-    if (Math.abs(s.abs) < 10) badge = `<span class="badge eq">價格差不多</span>`;
-    else if (s.abs > 0) badge = `<span class="badge jp">日本便宜 ${pct}%（省 ${fmtTwd(s.abs)}）</span>`;
-    else badge = `<span class="badge tw">台灣便宜 ${pct}%（省 ${fmtTwd(-s.abs)}）</span>`;
+    // long = 一般版文字，short = 手機多欄時的精簡文字
+    const b = (cls, long, short) => `<span class="badge ${cls}"><span class="long">${long}</span><span class="short">${short}</span></span>`;
+    if (Math.abs(s.abs) < 10) badge = b("eq", "價格差不多", "差不多");
+    else if (s.abs > 0) badge = b("jp", `日本便宜 ${pct}%（省 ${fmtTwd(s.abs)}）`, `日本 -${pct}%`);
+    else badge = b("tw", `台灣便宜 ${pct}%（省 ${fmtTwd(-s.abs)}）`, `台灣 -${pct}%`);
 
     const twStrike = p.tw.origin > p.tw.price ? `<span class="strike">${fmtTwd(p.tw.origin)}</span>` : "";
     const jpYen = $("taxfree").checked ? `${fmtJpy(p.jp.price / TAX)} 免稅` : fmtJpy(p.jp.price);
 
+    const fav = favs.has(favId(p));
     return `<article class="card">
+      <button class="fav${fav ? " on" : ""}" data-fav="${esc(favId(p))}" aria-pressed="${fav}" aria-label="${fav ? "取消收藏" : "加入收藏"}">${fav ? "♥" : "♡"}</button>
       <img loading="lazy" src="${esc(p.tw.img || p.jp.img)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='${esc(p.jp.img)}'">
       <div class="body">
         <p class="name">${esc(p.name)}</p>
         <span class="code">${esc(p.gender)}・台 ${esc(p.code)}／日 ${esc(p.jp.id)}</span>
         ${badge}
         <div class="prices">
-          <span class="lbl">台灣</span>
-          <a href="${esc(p.tw.url)}" target="_blank" rel="noopener" class="${s.abs < 0 ? "win" : ""}">${fmtTwd(p.tw.price)}${twStrike}</a>${saleTag(p.tw.sale)}
-          <span class="lbl">日本</span>
-          <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="${s.abs > 0 ? "win" : ""}">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span></a>${saleTag(p.jp.sale)}
+          <div class="side">
+            <div class="lbl">台灣${saleTag(p.tw.sale)}</div>
+            <a href="${esc(p.tw.url)}" target="_blank" rel="noopener" class="${s.abs < 0 ? "win" : ""}">${fmtTwd(p.tw.price)}${twStrike}</a>
+          </div>
+          <div class="side">
+            <div class="lbl">日本${saleTag(p.jp.sale)}</div>
+            <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="${s.abs > 0 ? "win" : ""}">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span></a>
+          </div>
         </div>
       </div>
     </article>`;
@@ -82,7 +98,8 @@
   function render() {
     const list = filtered();
     const page = list.slice(0, state.shown);
-    $("grid").innerHTML = page.length ? page.map(card).join("") : `<div class="empty">找不到符合的商品</div>`;
+    $("grid").innerHTML = page.length ? page.map(card).join("") : `<div class="empty">${$("onlyFav").checked ? "還沒有收藏商品，點商品圖片右上角的 ♡ 就能收藏" : "找不到符合的商品"}</div>`;
+    $("favCount").textContent = favs.size;
     $("more").hidden = list.length <= state.shown;
     const cheaperJp = list.filter((p) => saving(p).abs > 0).length;
     const upd = state.updatedAt ? new Date(state.updatedAt).toLocaleString("zh-TW", { hour12: false }) : "-";
@@ -122,7 +139,30 @@
 
   let t;
   $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(reset, 150); });
-  ["gender", "sort", "sale", "taxfree", "onlyJp"].forEach((id) => $(id).addEventListener("change", reset));
+  ["gender", "sort", "sale", "taxfree", "onlyJp", "onlyFav"].forEach((id) => $(id).addEventListener("change", reset));
+  // 手機每排顯示幾個（記在瀏覽器）
+  const COLS_KEY = "uq-cols";
+  $("cols").value = localStorage.getItem(COLS_KEY) || "3";
+  $("grid").dataset.cols = $("cols").value;
+  $("cols").addEventListener("change", () => {
+    $("grid").dataset.cols = $("cols").value;
+    localStorage.setItem(COLS_KEY, $("cols").value);
+  });
+
+  $("grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-fav]");
+    if (!btn) return;
+    const id = btn.dataset.fav;
+    if (favs.has(id)) favs.delete(id); else favs.add(id);
+    saveFavs();
+    if ($("onlyFav").checked) { render(); return; }
+    const on = favs.has(id);
+    btn.classList.toggle("on", on);
+    btn.textContent = on ? "♥" : "♡";
+    btn.setAttribute("aria-pressed", on);
+    btn.setAttribute("aria-label", on ? "取消收藏" : "加入收藏");
+    $("favCount").textContent = favs.size;
+  });
   $("more").addEventListener("click", () => { state.shown += PAGE; render(); });
 
   init().catch((e) => { $("meta").textContent = "資料載入失敗：" + e.message; });
