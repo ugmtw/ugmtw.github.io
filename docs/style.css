@@ -20,7 +20,7 @@ body {
   line-height: 1.5;
 }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
-.top { background: var(--brand); transition: background-color .2s; color: #fff; padding: 24px 0 18px; text-align: center; }
+.top { background: var(--brand); transition: background-color .2s; color: #fff; padding: calc(24px + env(safe-area-inset-top)) 0 18px; text-align: center; }
 .top .eyebrow { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .3em; opacity: .75; }
 .top h1 { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 34px; font-weight: 900; letter-spacing: .04em; line-height: 1.15; }
 .top h1 .zh { display: inline-block; margin-left: .45em; padding-left: .45em; border-left: 2px solid rgba(255,255,255,.55); font-family: inherit; font-size: .62em; font-weight: 700; letter-spacing: .12em; vertical-align: .12em; }
@@ -102,7 +102,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 /* 手機：一排兩張卡片，控制列縮小、不固定在上方 */
 @media (max-width: 600px) {
   .wrap { padding: 0 10px; }
-  .top { padding: 14px 0 10px; }
+  .top { padding: calc(14px + env(safe-area-inset-top)) 0 10px; }
   .top h1 { font-size: 28px; }
   .top .sub { font-size: 12px; line-height: 1.6; }
   .top .br-m { display: inline; }
