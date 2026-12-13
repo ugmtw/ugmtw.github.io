@@ -25,6 +25,9 @@ body {
 .top h1 { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 34px; font-weight: 900; letter-spacing: .04em; line-height: 1.15; }
 .top h1 .zh { display: inline-block; margin-left: .45em; padding-left: .45em; border-left: 2px solid rgba(255,255,255,.55); font-family: inherit; font-size: .62em; font-weight: 700; letter-spacing: .12em; vertical-align: .12em; }
 .top .sub { margin: 6px 0 0; opacity: .88; font-size: 14px; letter-spacing: .03em; }
+/* iPhone 狀態列（時間、電池）後面的固定色條：新版 iOS 依畫面最上方固定元素決定狀態列顏色，
+   沒有它會變成淺色霧化、黑字。一般瀏覽器 safe-area 是 0，看不到 */
+.sb-fill { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--brand); transition: background-color .2s; z-index: 45; pointer-events: none; }
 .top .br-m { display: none; }
 .top .wrap { position: relative; }
 .share-btn { position: absolute; top: -10px; right: 16px; /* 與 .wrap 的左右 padding 對齊 */ display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
