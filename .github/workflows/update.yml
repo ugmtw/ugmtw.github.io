@@ -23,10 +23,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Scrape UNIQLO TW / JP
+      - name: Scrape UNIQLO / GU / Salomon TW / JP
         run: python scraper/scrape.py
 
       - name: Commit data
+        # 爬蟲有品牌失敗時也要 commit 成功的品牌（失敗的品牌保留上一次的資料）
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.6.8";
+  const APP_VERSION = "1.7.0";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -8,6 +8,7 @@
   const BRANDS = {
     uniqlo: { name: "UNIQLO", hint: "例如 HEATTECH、469742", color: "#e60012" },
     gu: { name: "GU", hint: "例如 牛仔褲、364634", color: "#0b2c6b" },
+    salomon: { name: "Salomon", hint: "例如 XT-6、L41086600", color: "#111111" },
   };
   const BRAND_KEY = "uq-brand";
   const state = { brand: "uniqlo", data: null, all: [], rate: 0, rateSrc: "", liveRate: null, updatedAt: "", shown: PAGE };
@@ -73,7 +74,20 @@
       twAsc: (a, b) => a.tw.price - b.tw.price,
       twDesc: (a, b) => b.tw.price - a.tw.price,
     }[key];
-    return list.sort(cmp);
+    // 任一邊官網缺貨（買不到）的排到最後，避免售完的出清商品佔滿前面
+    const oos = (p) => (p.jp.soldOut || (p.tw && p.tw.soldOut) ? 1 : 0);
+    return list.sort((a, b) => oos(a) - oos(b) || cmp(a, b));
+  }
+
+  // 官網缺貨（所有尺寸都賣完）
+  const oosTag = (side) => (side && side.soldOut ? `<span class="oos">缺貨</span>` : "");
+
+  // 日本原價（只有 Salomon 這類日本官網有標原價的品牌才有 origin），換算成台幣
+  function jpStrike(p) {
+    if (p.jp.origin === undefined) return "";
+    const show = p.jp.origin > p.jp.price;
+    const yen = $("taxfree").checked ? p.jp.origin / TAX : p.jp.origin;
+    return `<span class="strike">${show ? fmtTwd(yen * state.rate) : ""}</span>`;
   }
 
   function saleTag(s) {
@@ -102,8 +116,8 @@
             <span class="none">官網未販售</span><span class="strike"></span>
           </div>
           <div class="side">
-            <div class="lbl">日本${saleTag(p.jp.sale)}</div>
-            <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="win">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span></a>
+            <div class="lbl">日本${saleTag(p.jp.sale)}${oosTag(p.jp)}</div>
+            <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="win">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span>${jpStrike(p)}</a>
           </div>
         </div>
       </div>
@@ -136,12 +150,12 @@
         ${badge}
         <div class="prices">
           <div class="side">
-            <div class="lbl">台灣${saleTag(p.tw.sale)}</div>
+            <div class="lbl">台灣${saleTag(p.tw.sale)}${oosTag(p.tw)}</div>
             <a href="${esc(p.tw.url)}" target="_blank" rel="noopener" class="${s.abs < 0 ? "win" : ""}">${fmtTwd(p.tw.price)}${twStrike}</a>
           </div>
           <div class="side">
-            <div class="lbl">日本${saleTag(p.jp.sale)}</div>
-            <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="${s.abs > 0 ? "win" : ""}">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span></a>
+            <div class="lbl">日本${saleTag(p.jp.sale)}${oosTag(p.jp)}</div>
+            <a href="${esc(p.jp.url)}" target="_blank" rel="noopener" class="${s.abs > 0 ? "win" : ""}">≈ ${fmtTwd(jp)} <span class="yen">${jpYen}</span>${jpStrike(p)}</a>
           </div>
         </div>
       </div>
@@ -287,7 +301,7 @@
   $("more").addEventListener("click", () => { state.shown += PAGE; render(); });
 
   // ---------- 分享與加到主畫面 ----------
-  const SHARE_TEXT = "JP PRICE｜日本價：UNIQLO、GU 台灣 vs 日本官網價格，換算台幣比一比";
+  const SHARE_TEXT = "JP PRICE｜日本價：UNIQLO、GU、Salomon 台灣 vs 日本官網價格，換算台幣比一比";
   // 分享出去的網址只帶品牌，不帶版本、搜尋等參數
   const shareUrl = () => `${location.origin}${location.pathname}?brand=${state.brand}`;
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

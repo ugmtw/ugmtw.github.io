@@ -1,7 +1,7 @@
 {
   "name": "JP PRICE｜日本價",
   "short_name": "JP PRICE",
-  "description": "UNIQLO、GU 台灣與日本官網價格比較，含即時匯率與日本免稅價換算。",
+  "description": "UNIQLO、GU、Salomon 台灣與日本官網價格比較，含即時匯率與日本免稅價換算。",
   "lang": "zh-Hant-TW",
   "start_url": "./",
   "scope": "./",

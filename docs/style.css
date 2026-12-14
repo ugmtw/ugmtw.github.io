@@ -11,6 +11,7 @@
   --bad-bg: #fbeaea;
 }
 body[data-brand="gu"] { --brand: #0b2c6b; } /* GU 深藍 */
+body[data-brand="salomon"] { --brand: #111111; } /* Salomon 黑 */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -87,6 +88,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .strike:empty { display: none; }
 .sale { font-size: 11px; font-weight: 700; color: #fff; background: var(--red); padding: 0 6px; border-radius: 3px; line-height: 18px; }
 .sale .short { display: none; }
+.oos { font-size: 11px; font-weight: 700; color: var(--muted); background: #eee; padding: 0 6px; border-radius: 3px; line-height: 18px; }
 /* 卡片太窄時「期間限定 至 12/18」會被切掉，改用精簡文字 */
 @container (max-width: 230px) {
   .sale .long { display: none; }
@@ -139,7 +141,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
   .card .code { font-size: 11px; white-space: normal; height: 2.8em; }
   .badge { font-size: 11px; padding: 1px 6px; }
   .prices { font-size: 13px; }
-  .sale { font-size: 10px; padding: 0 4px; }
+  .sale, .oos { font-size: 10px; padding: 0 4px; }
 }
 
 /* 手機每排 3、4 個：精簡卡片內容 */
@@ -159,7 +161,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
   .grid[data-cols="4"] .badge { font-size: 9px; padding: 0 4px; }
   .grid[data-cols="4"] .prices { font-size: 10px; gap: 2px; }
   .grid[data-cols="4"] .side .lbl { font-size: 9px; gap: 3px; height: 14px; }
-  .grid[data-cols="4"] .sale { font-size: 8px; padding: 0 3px; line-height: 14px; }
+  .grid[data-cols="4"] .sale, .grid[data-cols="4"] .oos { font-size: 8px; padding: 0 3px; line-height: 14px; }
   .grid[data-cols="4"] .strike { display: block; margin-left: 0; font-size: 9px; height: 1.4em; }
   .grid[data-cols="3"] .fav, .grid[data-cols="4"] .fav { width: 26px; height: 26px; padding: 3px; top: 3px; right: 3px; }
 }

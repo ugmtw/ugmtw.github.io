@@ -1,9 +1,10 @@
-"""UNIQLO / GU 台灣 / 日本 價格爬蟲。
+"""UNIQLO / GU / Salomon 台灣 / 日本 價格爬蟲。
 
 只用 Python 標準函式庫，每個品牌輸出 docs/data/<品牌>.json 給靜態網站使用。
 UNIQLO 與 GU 同屬迅銷集團，台灣、日本官網的系統結構相同，只有網址不同。
+Salomon 台日官網都是 Shopify，另外處理（見 scrape_salomon）。
 
-流程（每個品牌）：
+UNIQLO / GU 流程：
 1. 抓台灣官網全商品（d.<網域>/tw 搜尋 API）
 2. 抓日本官網全商品列表（commerce v5 API）
 3. 抓日本每件商品詳情的 l1Ids（同一商品在各地區使用的編號），結果快取在 scraper/cache/
@@ -12,6 +13,7 @@ UNIQLO 與 GU 同屬迅銷集團，台灣、日本官網的系統結構相同，
 用法：
     python scraper/scrape.py            全部品牌
     python scraper/scrape.py gu         只跑 GU
+    python scraper/scrape.py salomon    只跑 Salomon
 """
 
 from __future__ import annotations
@@ -380,13 +382,225 @@ def scrape_brand(b: Brand, rate: float) -> None:
     log(f"[{b.key}] Done: TW {len(tw)}, JP {len(jp)}, matched {len(products)}, JP only {len(jp_only)} → {b.out_file}")
 
 
+# ---------- Salomon（Shopify） ----------
+#
+# 台灣 salomon.com.tw、日本 salomon.jp 都是 Shopify，用公開的 /products.json 取全部商品。
+# 兩邊都用 Salomon 官方貨號（L + 8 碼數字或 LC + 7 碼數字，共 9 個字元，
+# 例如 L41086600 = 款式 L410866 + 顏色 00）：
+#   台灣：商品網址（handle）通常就是貨號；少數商品網址是英文名稱，改從圖片檔名或標籤找
+#   日本：每個尺寸的 SKU 是「貨號 + 尺寸碼」，例如 L41086600040，前 9 碼就是貨號
+# 同一個貨號 = 同款同色，用它配對台日商品。
+
+SALOMON = {
+    "key": "salomon", "name": "Salomon",
+    "tw": "https://salomon.com.tw", "jp": "https://salomon.jp",
+}
+SALOMON_CODE = r"(?:L\d{8}|LC\d{7})"
+SALOMON_CODE_RE = re.compile(SALOMON_CODE, re.I)
+# 圖片檔名裡的貨號，例如 L47754200_0_GHO_xxx.jpg、salomon-L41086600-1.jpg
+SALOMON_IMG_RE = re.compile(rf"[/-]({SALOMON_CODE})[_-]", re.I)
+
+
+def norm_code(c: str) -> str:
+    return c.upper()
+
+
+def fetch_shopify(site: str, label: str) -> list[dict]:
+    items, page = [], 1
+    while True:
+        batch = http(f"{site}/products.json?limit=250&page={page}", timeout=60)["products"]
+        items.extend(batch)
+        log(f"[salomon] {label} page {page}: {len(items)}")
+        if not batch:
+            break
+        page += 1
+        time.sleep(1)
+    return items
+
+
+def shopify_img(p: dict, width: int = 600) -> str:
+    imgs = p.get("images") or []
+    if not imgs:
+        return ""
+    src = imgs[0]["src"]
+    return src + ("&" if "?" in src else "?") + f"width={width}"
+
+
+def shopify_price(p: dict) -> tuple[int, int, int]:
+    """（最低售價, 最高售價, 原價）。原價取 compare_at_price，沒有特價時等於售價。"""
+    prices = [round(float(v["price"])) for v in p["variants"]]
+    lo, hi = min(prices), max(prices)
+    origin = max((round(float(v["compare_at_price"])) for v in p["variants"] if v.get("compare_at_price")),
+                 default=0)
+    return lo, hi, origin if origin > lo else lo
+
+
+def salomon_tw_codes(p: dict) -> list[str]:
+    """台灣商品的貨號。
+
+    台灣每個顏色是一件商品，網址（handle）通常就是它的貨號；標籤裡除了自己，
+    還會列出同款其他顏色的貨號，所以網址是貨號時只用網址。
+    少數網址是英文名稱的商品，改用第一張圖片檔名裡的貨號，最後才看標籤。
+    """
+    if SALOMON_CODE_RE.fullmatch(p["handle"]):
+        return [norm_code(p["handle"])]
+    out: list[str] = []
+    def add(c):
+        c = norm_code(c)
+        if c not in out:
+            out.append(c)
+    for img in (p.get("images") or [])[:1]:
+        for c in SALOMON_IMG_RE.findall(img.get("src", "")):
+            add(c)
+    for t in p.get("tags") or []:
+        if SALOMON_CODE_RE.fullmatch(t.strip()):
+            add(t.strip())
+    return out
+
+
+def salomon_jp_codes(p: dict) -> list[str]:
+    out: list[str] = []
+    for v in p["variants"]:
+        m = SALOMON_CODE_RE.match((v.get("sku") or "").strip())
+        if m:
+            c = norm_code(m.group(0))
+            if c not in out:
+                out.append(c)
+    return out
+
+
+def salomon_gender_tw(p: dict) -> str:
+    tags = set(p.get("tags") or [])
+    title = p.get("title", "")
+    if "中性" in tags:
+        return "中性"
+    if "男款" in tags or title.endswith("- Men"):
+        return "男款"
+    if "女款" in tags or title.endswith("- Women"):
+        return "女款"
+    if "童款" in tags or "兒童" in tags:
+        return "童款"
+    return ""
+
+
+def salomon_gender_jp(p: dict) -> str:
+    tags = set(p.get("tags") or [])
+    men, women = "メンズ" in tags, "ウィメンズ" in tags
+    if "ユニセックス" in tags or (men and women):
+        return "中性"
+    if men:
+        return "男款"
+    if women:
+        return "女款"
+    if "キッズ" in tags or "ジュニア" in tags:
+        return "童款"
+    return ""
+
+
+def salomon_sale(price: int, origin: int) -> dict | None:
+    # Shopify 只有原價（compare_at_price）和售價，沒有截止日
+    return {"type": "特價", "until": None} if origin > price else None
+
+
+def scrape_salomon(rate: float) -> None:
+    cfg = SALOMON
+    tw = fetch_shopify(cfg["tw"], "TW")
+    jp = fetch_shopify(cfg["jp"], "JP")
+
+    def available(p):
+        return any(v.get("available") for v in p["variants"])
+
+    # 貨號 → 日本商品；同一貨號有多件時，有庫存的優先
+    jp_by_code: dict[str, dict] = {}
+    for p in sorted(jp, key=lambda p: not available(p)):
+        for c in salomon_jp_codes(p):
+            jp_by_code.setdefault(c, p)
+
+    def jp_entry(p: dict, code: str) -> dict:
+        lo, _, origin = shopify_price(p)
+        return {
+            "id": code,
+            "name": p["title"].strip(),
+            "price": lo,
+            "origin": origin,
+            "sale": salomon_sale(lo, origin),
+            "soldOut": not available(p),
+            "url": f"{cfg['jp']}/products/{p['handle']}",
+            "img": shopify_img(p),
+        }
+
+    products, matched_jp = [], set()
+    for p in tw:
+        codes = salomon_tw_codes(p)
+        code = next((c for c in codes if c in jp_by_code), None)
+        if not code:
+            continue
+        j = jp_by_code[code]
+        lo, hi, origin = shopify_price(p)
+        name = re.sub(r"^Salomon\s+", "", p["title"], flags=re.I)
+        products.append({
+            "code": code,
+            "name": name,
+            "gender": salomon_gender_tw(p) or salomon_gender_jp(j),
+            "category": [p.get("product_type")] if p.get("product_type") else [],
+            "tw": {
+                "price": lo, "maxPrice": hi, "origin": origin,
+                "sale": salomon_sale(lo, origin),
+                "soldOut": not available(p),
+                "url": f"{cfg['tw']}/products/{p['handle']}",
+                "img": shopify_img(p),
+            },
+            "jp": jp_entry(j, code),
+        })
+        matched_jp.add(j["id"])
+
+    # 台灣官網沒有的日本商品；日本也缺貨的不列（OUTLET 有大量售完商品）
+    jp_only = []
+    for p in jp:
+        if p["id"] in matched_jp or not available(p):
+            continue
+        codes = salomon_jp_codes(p)
+        if not codes:
+            continue
+        jp_only.append({
+            "code": codes[0],
+            "name": p["title"].strip(),
+            "gender": salomon_gender_jp(p),
+            "jp": jp_entry(p, codes[0]),
+        })
+
+    out = {
+        "brand": cfg["key"],
+        "brandName": cfg["name"],
+        "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "rate": {"JPY_TWD": rate, "source": "open.er-api.com"},
+        "stats": {
+            "tw": len(tw), "jp": len(jp), "matched": len(products),
+            "twSale": sum(1 for x in products if x["tw"]["sale"]),
+            "jpSale": sum(1 for x in products if x["jp"]["sale"]),
+            "jpOnly": len(jp_only),
+        },
+        "products": products,
+        "jpOnly": jp_only,
+    }
+    path = DATA_DIR / f"{cfg['key']}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log(f"[salomon] Done: TW {len(tw)}, JP {len(jp)}, matched {len(products)}, JP only {len(jp_only)} → {path}")
+
+
 # ---------- 主程式 ----------
 
+SCRAPERS = {
+    **{k: (lambda rate, b=b: scrape_brand(b, rate)) for k, b in BRANDS.items()},
+    "salomon": scrape_salomon,
+}
+
 def main():
-    keys = sys.argv[1:] or list(BRANDS)
-    unknown = [k for k in keys if k not in BRANDS]
+    keys = sys.argv[1:] or list(SCRAPERS)
+    unknown = [k for k in keys if k not in SCRAPERS]
     if unknown:
-        sys.exit(f"未知品牌：{', '.join(unknown)}（可用：{', '.join(BRANDS)}）")
+        sys.exit(f"未知品牌：{', '.join(unknown)}（可用：{', '.join(SCRAPERS)}）")
 
     rate = fetch_rate()
     log(f"JPY→TWD rate: {rate}")
@@ -395,7 +609,7 @@ def main():
     failed = []
     for k in keys:
         try:
-            scrape_brand(BRANDS[k], rate)
+            SCRAPERS[k](rate)
         except Exception as e:  # noqa: BLE001
             log(f"[{k}] FAILED: {e}")
             failed.append(k)

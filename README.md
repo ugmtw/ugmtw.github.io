@@ -1,8 +1,8 @@
-# JP PRICE｜日本價・UNIQLO GU 台日比價
+# JP PRICE｜日本價・UNIQLO GU Salomon 台日比價
 
 網站：https://ugmtw.github.io/
 
-比較 UNIQLO、GU 台灣官網與日本官網同一商品的價格，日本價格以即時匯率換算台幣，可切換是否扣除 10% 消費稅（觀光客免稅價）。
+比較 UNIQLO、GU、Salomon 台灣官網與日本官網同一商品的價格，日本價格以即時匯率換算台幣，可切換是否扣除 10% 消費稅（觀光客免稅價）。
 
 純靜態網站，放在 GitHub Pages；價格由 GitHub Actions 每天自動爬取並 commit 回 repo。
 
@@ -12,7 +12,7 @@
 scraper/scrape.py          爬蟲（只用 Python 標準函式庫）
 scraper/cache/             日本商品編號對照快取（減少每次請求量）
 docs/                      GitHub Pages 網站根目錄
-docs/data/<品牌>.json      爬蟲輸出（uniqlo.json、gu.json），網站讀這些檔
+docs/data/<品牌>.json      爬蟲輸出（uniqlo.json、gu.json、salomon.json），網站讀這些檔
 .github/workflows/update.yml  每日排程
 ```
 
@@ -27,7 +27,18 @@ docs/data/<品牌>.json      爬蟲輸出（uniqlo.json、gu.json），網站讀
 
 台日同一商品的 6 碼編號常常不同（例如台灣 `489682` = 日本 `469742`）。日本商品詳情的 `l1Ids` 列出該商品在各地區用的編號，爬蟲用它來和台灣商品的編號配對。GU 與 UNIQLO 同屬迅銷集團，系統相同，只有網域不同，品牌設定在 `scraper/scrape.py` 的 `BRANDS`。
 
-只跑單一品牌：`python scraper/scrape.py gu`。某個品牌失敗時會保留它上一次的資料，其他品牌照常更新。
+### Salomon
+
+台灣 `salomon.com.tw`、日本 `salomon.jp` 都是 Shopify，用公開的 `/products.json?limit=250&page=N` 取全部商品。
+
+兩邊都用 Salomon 官方貨號配對（`L` + 8 碼數字或 `LC` + 7 碼數字，例如 `L41086600` = 款式 `L410866` + 顏色 `00`）：
+
+- 台灣：每個顏色是一件商品，網址就是貨號（`/products/l41086600`）。標籤裡也有貨號，但會連同款其他顏色一起列，所以只在網址不是貨號時才參考（先看圖片檔名）。
+- 日本：每個尺寸的 SKU 是「貨號 + 尺寸碼」（`L41086600040`），取前 9 碼。
+
+特價看 Shopify 的 `compare_at_price`（原價），沒有截止日；所有尺寸都賣完會標「缺貨」。日本限定清單不列日本也缺貨的商品。
+
+只跑單一品牌：`python scraper/scrape.py gu`（或 `salomon`）。某個品牌失敗時會保留它上一次的資料，其他品牌照常更新。
 
 MUJI 尚未加入：台灣官網（91APP）商品頁有 13 碼商品條碼可以和日本官網配對，但日本 MUJI 網路商店 2026 年 12 月暫停服務中，無法取得日本價格。
 
@@ -74,4 +85,4 @@ GitHub Pages 會讓瀏覽器快取網頁 10 分鐘，發佈後直接重新整理
 
 ## 免責聲明
 
-本站為個人製作的比價工具，非 UNIQLO 官方網站。價格僅供參考，以官網與門市實際標價為準。請合理控制爬取頻率。
+本站為個人製作的比價工具，非 UNIQLO、GU、Salomon 官方網站。價格僅供參考，以官網與門市實際標價為準。請合理控制爬取頻率。
