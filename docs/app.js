@@ -1,6 +1,6 @@
 (() => {
   // 版本號：用 scripts/bump_version.py 更新，請勿手動修改
-  const APP_VERSION = "1.6.7";
+  const APP_VERSION = "1.6.8";
   const PAGE = 48;
   const TAX = 1.1; // 日本價格皆含 10% 消費稅
   const $ = (id) => document.getElementById(id);
@@ -78,7 +78,10 @@
 
   function saleTag(s) {
     if (!s) return "";
-    return `<span class="sale">${esc(s.type)}${s.until ? " 至 " + esc(s.until) : ""}</span>`;
+    if (!s.until) return `<span class="sale">${esc(s.type)}</span>`;
+    // 窄卡片放不下「期間限定 至 12/18」，改顯示精簡版「限定至12/18」
+    const shortType = s.type === "期間限定" ? "限定" : s.type;
+    return `<span class="sale"><span class="long">${esc(s.type)} 至 ${esc(s.until)}</span><span class="short">${esc(shortType)}至${esc(s.until)}</span></span>`;
   }
 
   // 台灣官網沒有的日本商品

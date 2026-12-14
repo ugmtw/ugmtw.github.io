@@ -69,7 +69,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .meta { color: var(--muted); font-size: 13px; margin-top: 8px; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 8px 0 24px; }
-.card { position: relative; background: #fff; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--line); }
+.card { position: relative; background: #fff; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--line); container-type: inline-size; }
 .card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #eee; }
 .card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 /* 卡片內每一塊都固定高度，讓每張卡片的資訊對齊在同樣位置 */
@@ -86,6 +86,12 @@ select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; b
 .strike { text-decoration: line-through; color: var(--muted); font-size: 12px; margin-left: 4px; }
 .strike:empty { display: none; }
 .sale { font-size: 11px; font-weight: 700; color: #fff; background: var(--red); padding: 0 6px; border-radius: 3px; line-height: 18px; }
+.sale .short { display: none; }
+/* 卡片太窄時「期間限定 至 12/18」會被切掉，改用精簡文字 */
+@container (max-width: 230px) {
+  .sale .long { display: none; }
+  .sale .short { display: inline; }
+}
 .yen { color: var(--muted); font-size: 12px; }
 .badge { align-self: flex-start; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .badge.jp { color: var(--good); background: var(--good-bg); }
